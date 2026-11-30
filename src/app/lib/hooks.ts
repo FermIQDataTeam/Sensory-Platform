@@ -1,3 +1,4 @@
+import type { InvitationAction } from './panelist-invitations';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   fetchProducts, fetchActiveProducts, fetchTemplates,
@@ -378,7 +379,7 @@ export function useSaveSampleAllergenDeclarationsForProducts(productIds: string[
 export function useInvitePanelist() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ email, redirectTo }: { email: string; redirectTo: string }) => invitePanelistAccount(email, redirectTo),
+    mutationFn: ({ email, redirectTo, action }: { email: string; redirectTo: string; action?: InvitationAction }) => invitePanelistAccount(email, redirectTo, action),
     onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.panelists }),
   })
 }
