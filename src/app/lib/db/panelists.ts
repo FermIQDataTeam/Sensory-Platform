@@ -1,4 +1,5 @@
 import { supabase } from '../supabase';
+import type { InvitationAction } from '../panelist-invitations';
 import type { TrainingLevel } from '../../utils/panelist-metrics';
 import type { AllergenCode } from '../allergen-eligibility';
 import { dbError, edgeFunctionErrorMessage, insertAuditEvent } from './shared';
@@ -102,9 +103,9 @@ export async function fetchPanelists(): Promise<PanelistInfo[]> {
   }));
 }
 
-export async function invitePanelistAccount(email: string, redirectTo: string): Promise<void> {
+export async function invitePanelistAccount(email: string, redirectTo: string, action: InvitationAction = 'invite'): Promise<void> {
   const { error } = await supabase.functions.invoke('invite-panelist', {
-    body: { email: email.trim().toLowerCase(), redirectTo },
+    body: { email: email.trim().toLowerCase(), redirectTo, ...(action === 'invite' ? {} : { action }) },
   });
   if (error) throw new Error(await edgeFunctionErrorMessage(error, 'Unable to send the panelist invitation.'));
 }

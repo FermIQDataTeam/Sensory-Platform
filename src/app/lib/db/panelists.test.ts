@@ -123,6 +123,14 @@ describe('panelist account workflow', () => {
     });
   });
 
+  it('requests an explicit follow-up action without treating it as a new invite', async () => {
+    mocks.invoke.mockResolvedValue({ data: { accepted: true }, error: null });
+    await invitePanelistAccount(' Panelist@Example.com ', 'https://sensory.example/panelist/profile', 'resend');
+    expect(mocks.invoke).toHaveBeenCalledWith('invite-panelist', { body: {
+      email: 'panelist@example.com', redirectTo: 'https://sensory.example/panelist/profile', action: 'resend',
+    } });
+  });
+
   it('writes adult safety and shipping details through the constrained profile RPC', async () => {
     mocks.rpc.mockResolvedValue({ data: null, error: null });
     await completePanelistProfile({

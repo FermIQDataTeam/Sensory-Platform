@@ -149,7 +149,8 @@ export function AdminConfig({
       : 'products';
   const [activeTab, setActiveTab] = useState<AdminTab>(initialTab);
   const { data: products = [] } = useProducts();
-  const { data: panelists = [] } = usePanelists();
+  const panelistsQuery = usePanelists();
+  const { data: panelists = [] } = panelistsQuery;
   const { data: allResponses = [] } = useAllResponses();
   const { data: importBatches = [] } = useImportBatches(activeTab === 'products' || activeTab === 'imports');
   const { data: conceptStudies = [] } = useStudyConceptTests();
@@ -1088,7 +1089,11 @@ export function AdminConfig({
 
       <PanelistInviteForm />
 
-      {panelists.length === 0 ? (
+      {panelistsQuery.isPending ? (
+        <Card><CardContent className="py-8"><p role="status">Loading panelists…</p></CardContent></Card>
+      ) : panelistsQuery.isError ? (
+        <Card><CardContent className="py-8"><p role="alert">We couldn’t load the panelist directory. Try again to see current setup status.</p><Button variant="outline" onClick={() => void panelistsQuery.refetch()}>Retry panelists</Button></CardContent></Card>
+      ) : panelists.length === 0 ? (
         <Card>
           <CardContent className="py-12 text-center text-slate-500">
             <Users className="size-10 mx-auto mb-2 opacity-30" />
@@ -1099,7 +1104,7 @@ export function AdminConfig({
         <PanelistDirectory panelists={panelists} />
       )}
 
-      <PanelistPerformancePanel />
+      {!panelistsQuery.isPending && !panelistsQuery.isError && <PanelistPerformancePanel />}
 
       </> /* end panelists tab */}
 

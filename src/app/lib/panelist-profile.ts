@@ -95,7 +95,7 @@ export function panelistReadinessLabel(readiness: PanelistReadiness): string {
     renewal_due: 'Renewal due soon',
     expired: 'Declaration expired',
     profile_needed: 'Profile update needed',
-    invite_pending: 'Invite pending',
+    invite_pending: 'Setup incomplete',
     inactive: 'Inactive',
   }[readiness];
 }

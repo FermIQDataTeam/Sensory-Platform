@@ -11,9 +11,10 @@ import { Button } from './ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Input } from './ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
+import { PanelistFollowUp } from './panelist-follow-up';
 import { PanelistSafetyDeclarationSheet } from './panelist-safety-declaration-sheet';
 
-type DirectoryFilter = 'all' | 'ready' | 'action_required' | 'inactive';
+type DirectoryFilter = 'all' | 'ready' | 'action_required' | 'setup_incomplete' | 'inactive';
 const NATIONALITY_LABELS = new Map(nationalityOptions().map(option => [option.value, option.label]));
 
 function readinessStyle(readiness: PanelistReadiness) {
@@ -25,6 +26,7 @@ function readinessStyle(readiness: PanelistReadiness) {
 
 function matchesFilter(readiness: PanelistReadiness, filter: DirectoryFilter) {
   if (filter === 'all') return true;
+  if (filter === 'setup_incomplete') return readiness === 'invite_pending';
   if (filter === 'ready') return readiness === 'ready';
   if (filter === 'inactive') return readiness === 'inactive';
   return readiness !== 'ready' && readiness !== 'inactive';
@@ -72,11 +74,12 @@ export function PanelistDirectory({ panelists }: { panelists: PanelistInfo[] }) 
   const summary = panelists.reduce((counts, panelist) => {
     const readiness = panelistReadiness(panelist);
     counts.total += 1;
+    if (readiness === 'invite_pending') counts.setup += 1;
     if (readiness === 'ready') counts.ready += 1;
     else if (readiness === 'inactive') counts.inactive += 1;
     else counts.action += 1;
     return counts;
-  }, { total: 0, ready: 0, action: 0, inactive: 0 });
+  }, { total: 0, ready: 0, action: 0, inactive: 0, setup: 0 });
 
   const changeStatus = async () => {
     if (!statusTarget) return;
@@ -103,10 +106,11 @@ export function PanelistDirectory({ panelists }: { panelists: PanelistInfo[] }) 
           <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
             <div>
               <CardTitle className="flex items-center gap-2 text-base"><Users className="size-4 text-slate-500" aria-hidden />Panelist directory</CardTitle>
-              <p className="mt-1 max-w-[70ch] text-sm leading-6 text-slate-600">Review onboarding, research demographics, delivery readiness, and participation. Exact allergy declarations remain behind logged access.</p>
+              <p className="mt-1 max-w-[70ch] text-sm leading-6 text-slate-600">Track setup, follow up with unfinished accounts, and find panelists ready for study matching. Status reflects saved profiles; email delivery and link opening are not tracked here.</p>
             </div>
             <dl className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
               <div><dt className="text-xs text-slate-500">Total</dt><dd className="font-semibold text-slate-950">{summary.total}</dd></div>
+              <div><dt className="text-xs text-slate-500">Setup incomplete</dt><dd className="font-semibold text-amber-800">{summary.setup}</dd></div>
               <div><dt className="text-xs text-slate-500">Ready</dt><dd className="font-semibold text-emerald-700">{summary.ready}</dd></div>
               <div><dt className="text-xs text-slate-500">Needs action</dt><dd className="font-semibold text-amber-800">{summary.action}</dd></div>
               <div><dt className="text-xs text-slate-500">Inactive</dt><dd className="font-semibold text-slate-700">{summary.inactive}</dd></div>
@@ -122,6 +126,7 @@ export function PanelistDirectory({ panelists }: { panelists: PanelistInfo[] }) 
               <SelectTrigger className="w-full sm:w-52" aria-label="Filter panelists by readiness"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All panelists</SelectItem>
+                <SelectItem value="setup_incomplete">Setup incomplete</SelectItem>
                 <SelectItem value="ready">Ready for matching</SelectItem>
                 <SelectItem value="action_required">Needs action</SelectItem>
                 <SelectItem value="inactive">Inactive or archived</SelectItem>
@@ -174,6 +179,8 @@ export function PanelistDirectory({ panelists }: { panelists: PanelistInfo[] }) 
                       </div>
                     </div>
 
+                    <p className="mt-3 text-sm text-slate-600">{readiness === 'invite_pending' ? 'Waiting for account setup and consent. Resend the setup link if they need help getting started.' : readiness === 'ready' ? 'Next: select this panelist in a study or shipment after sample eligibility checks.' : readiness === 'inactive' ? 'This account cannot receive new invitations or assignments while inactive.' : 'Ask the panelist to review their profile and renew any missing or expired declarations.'}</p>
+                    <PanelistFollowUp panelist={panelist} />
                     <dl className="mt-4 grid gap-x-6 gap-y-3 border-t border-slate-100 pt-4 text-xs sm:grid-cols-2 xl:grid-cols-5">
                       <div><dt className="font-medium text-slate-500">Demographics</dt><dd className="mt-1 leading-5 text-slate-900">Age {panelist.ageYears ?? 'not provided'} · {panelist.gender === 'self_describe' ? panelist.genderSelfDescription ?? 'Self-described' : panelistValueLabel(panelist.gender)} · {NATIONALITY_LABELS.get(panelist.nationalityCode ?? '') ?? 'Nationality not provided'} · {ethnicityLabel(panelist.ethnicity)}</dd></div>
                       <div><dt className="font-medium text-slate-500">Lifestyle</dt><dd className="mt-1 leading-5 text-slate-900">{panelist.dietaryPattern === 'other' ? panelist.dietaryOther ?? 'Other diet' : panelistValueLabel(panelist.dietaryPattern)} · {panelistValueLabel(panelist.smokerStatus)} · {panelistValueLabel(panelist.weeklyFoodSpend)} per person/week</dd></div>
