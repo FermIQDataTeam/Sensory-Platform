@@ -1,3 +1,4 @@
+import { generationVisible } from '../lib/generation-ui';
 import { AlertTriangle, Palette, Star } from 'lucide-react';
 import { Button } from './ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
@@ -101,13 +102,13 @@ export function BrandingSettings({ draft, updateDraft, disabled }: {
           )}
           <ColorField id="accent-color" label="Accent color" value={draft.accentColor} onChange={value => updateDraft('accentColor', value)} disabled={disabled} />
           <p className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs leading-5 text-slate-700">
-            Brand color applies to primary actions, selection, and the report cover.
+            Brand color applies to primary actions and selection.
             GO/TWEAK/STOP, workflow-stage, and data-provenance colors are platform-fixed
             so status reads identically for every client.
           </p>
 
           {/* Concept brand kit: the durable house style AI concept visuals build on. */}
-          <div className="space-y-3 border-t border-slate-200 pt-4">
+          {generationVisible && <div className="space-y-3 border-t border-slate-200 pt-4">
             <Label className="flex items-center gap-1.5">
               <Star className="size-4 text-slate-500" aria-hidden /> Concept brand kit
             </Label>
@@ -153,11 +154,11 @@ export function BrandingSettings({ draft, updateDraft, disabled }: {
                 instead of starting from scratch.
               </p>
             )}
-          </div>
+          </div>}
         </CardContent>
       </Card>
 
-      <Card className="border-slate-200 shadow-sm">
+      {generationVisible && <Card className="border-slate-200 shadow-sm">
         <CardHeader><CardTitle className="text-lg">Report voice</CardTitle></CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-2">
@@ -231,7 +232,7 @@ export function BrandingSettings({ draft, updateDraft, disabled }: {
             </div>
           </div>
         </CardContent>
-      </Card>
+      </Card>}
     </div>
   );
 }

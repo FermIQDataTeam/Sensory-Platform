@@ -55,7 +55,7 @@ export function ResetPasswordPage({ branding }: { branding?: LoginBranding }) {
             Set a new password.
           </h1>
           <p className="max-w-[23rem] text-base leading-7 text-white/75">
-            Keep access to your sensory evidence, decisions, and commercialization reports protected.
+            Keep access to your sensory evidence, screening records and decisions protected.
           </p>
         </div>
         <p className="max-w-sm text-sm text-white/50">Scientific enough for product teams. Clear enough for commercial decisions.</p>

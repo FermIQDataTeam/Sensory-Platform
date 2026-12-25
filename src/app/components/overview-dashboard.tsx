@@ -1,3 +1,4 @@
+import { generationVisible } from '../lib/generation-ui';
 import { useRef, useState, type ChangeEvent } from 'react';
 import { Link, useNavigate } from "react-router";
 import {
@@ -44,10 +45,10 @@ function ProjectTable({ entries, onOpen, onDeleteRequest }: {
           <tr className="border-b border-slate-200 text-[11px] uppercase tracking-wide text-slate-500">
             <th className="px-3 py-2 font-semibold">Project</th>
             <th className="px-3 py-2 font-semibold">Category</th>
-            <th className="min-w-[30rem] px-3 py-2 font-semibold">Workflow</th>
+            <th className="min-w-[24rem] px-3 py-2 font-semibold">Workflow</th>
             <th className="px-3 py-2 font-semibold">Decision</th>
             <th className="px-3 py-2 font-semibold">Responses</th>
-            <th className="px-3 py-2 font-semibold">Report</th>
+            {generationVisible && <th className="px-3 py-2 font-semibold">Report</th>}
             <th className="px-3 py-2 font-semibold">Imported</th>
             <th className="px-3 py-2 font-semibold sr-only">Actions</th>
           </tr>
@@ -72,9 +73,9 @@ function ProjectTable({ entries, onOpen, onDeleteRequest }: {
                 <td className="px-3 py-2.5 text-slate-700">
                   {status.responseTarget > 0 ? `${status.responseCompleted}/${status.responseTarget}` : '—'}
                 </td>
-                <td className="px-3 py-2.5 text-slate-500 capitalize">
+                {generationVisible && <td className="px-3 py-2.5 text-slate-500 capitalize">
                   {status.reportStatus === 'not-ready' ? '—' : status.reportStatus}
-                </td>
+                </td>}
                 <td className="px-3 py-2.5 text-slate-500">{new Date(batch.createdAt).toLocaleDateString()}</td>
                 <td className="px-3 py-2.5">
                   <div className="flex items-center gap-1">
@@ -358,7 +359,7 @@ export function OverviewDashboard() {
             {workspaceSettings?.organizationName ?? 'Sensory Platform'}
           </h1>
           <p className="text-sm text-slate-500 mt-1">
-            One project, one continuous journey — from raw instrumental data to a commercialization report.
+            Track each project from instrument data through panel feedback and decisions.
           </p>
         </div>
         <button

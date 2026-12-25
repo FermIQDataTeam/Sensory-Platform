@@ -148,7 +148,7 @@ const referenceReport = {
   agentStatus: 'partial',
 } satisfies ReportReadiness;
 
-function workflow(overrides: Partial<Parameters<typeof evaluateProjectWorkflow>[0]> = {}) {
+function workflow(overrides: Partial<Parameters<typeof evaluateProjectWorkflow>[0]> = {}, includeGeneration = true) {
   return evaluateProjectWorkflow({
     foodType: 'cheese',
     importBatchId: 'batch-1',
@@ -162,7 +162,7 @@ function workflow(overrides: Partial<Parameters<typeof evaluateProjectWorkflow>[
     commercializationReports: [],
     minimumResponses: 12,
     ...overrides,
-  });
+  }, includeGeneration);
 }
 
 function stage(id: ReturnType<typeof workflow>['stages'][number]['id'], summary = workflow()) {
@@ -179,6 +179,16 @@ function decisionWith(outcome: DecisionRecord['decision']): DecisionRecord {
 }
 
 describe('project workflow evaluator', () => {
+  it('keeps hidden generation workspaces out of stages and next actions', () => {
+    const summary = workflow({
+      importBatches: [batch], instrumentalDataset: dataset, products: [product],
+      responseCountsBySampleId: { S1: 20 }, decisionRecords: [decision],
+    }, false);
+    expect(summary.stages.map(item => item.id)).toEqual(['data', 'studies', 'responses', 'insights', 'decision']);
+    expect(summary.nextAction.route).not.toMatch(/concept|report/);
+    expect(summary.warnings.join(' ')).not.toMatch(/concept|report/i);
+  });
+
   it('marks no data imported as not started with import as next action', () => {
     const summary = workflow();
 

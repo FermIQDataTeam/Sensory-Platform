@@ -1,3 +1,4 @@
+import { generationVisible } from './generation-ui';
 import { useMemo } from 'react';
 import {
   useAdminConceptTests,
@@ -134,7 +135,7 @@ function adaptWorkflowToProjectStatus(summary: ProjectWorkflowSummary, minimumRe
 export function useProjectStatus(foodType: string, importBatchId: string | null): ProjectStatusSummary {
   const inputs = useProjectStatusInputs();
   return useMemo(() => adaptWorkflowToProjectStatus(
-    evaluateProjectWorkflow({ foodType, importBatchId, ...inputs }),
+    evaluateProjectWorkflow({ foodType, importBatchId, ...inputs }, generationVisible),
     inputs.minimumResponses,
   ), [foodType, importBatchId, inputs]);
 }
@@ -153,7 +154,7 @@ export function useProjectStatusList(): ProjectStatusListEntry[] {
       .map(batch => ({
         batch,
         status: adaptWorkflowToProjectStatus(
-          evaluateProjectWorkflow({ foodType: batch.foodTypeSlug, importBatchId: batch.id, ...inputs }),
+          evaluateProjectWorkflow({ foodType: batch.foodTypeSlug, importBatchId: batch.id, ...inputs }, generationVisible),
           inputs.minimumResponses,
         ),
       }))

@@ -1,3 +1,4 @@
+import { generationVisible } from '../generation-ui';
 import { useEffect, useMemo, useState } from 'react';
 import {
   useAdminConceptTests,
@@ -73,6 +74,7 @@ export function useProjectWorkflow(foodType: string, importBatchId: string | nul
 
   useEffect(() => {
     let active = true;
+    if (!generationVisible) return;
     const ids = candidateReportIds.split('|').filter(Boolean).filter(id => !reportReadinessById[id]);
     ids.forEach(id => {
       buildSavedReportExportContext(id)
@@ -111,5 +113,5 @@ export function useProjectWorkflow(foodType: string, importBatchId: string | nul
     importBatchId,
     reportReadinessById,
     ...inputs,
-  }), [foodType, importBatchId, inputs, reportReadinessById]);
+  }, generationVisible), [foodType, importBatchId, inputs, reportReadinessById]);
 }

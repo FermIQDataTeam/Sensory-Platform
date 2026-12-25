@@ -1,3 +1,5 @@
+import { conceptSurveysVisible } from '../lib/generation-ui';
+import { ScreeningInbox, useScreeningInbox } from './screening/participant';
 import { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Badge } from './ui/badge';
@@ -14,11 +16,12 @@ import { firstResponseTimestamp, responseRepeatWindow } from '../lib/response-re
 
 export function PanelistDashboard() {
   const { user } = useAuth();
+  const screening = useScreeningInbox()
   const userId = user?.id ?? ''
   const { data: products = [], isLoading: productsLoading, isError: productsError } = useActiveProducts()
   const { data: userResponses = [], isLoading: responsesLoading, isError: responsesError } = useUserResponses(userId)
-  const { data: conceptTests = [], isLoading: conceptsLoading, isError: conceptsError } = useConceptTestsForPanelist(userId)
-  const { data: conceptResponses = [], isLoading: conceptResponsesLoading, isError: conceptResponsesError } = useConceptResponses(userId)
+  const { data: conceptTests = [], isLoading: conceptsLoading, isError: conceptsError } = useConceptTestsForPanelist(conceptSurveysVisible ? userId : '')
+  const { data: conceptResponses = [], isLoading: conceptResponsesLoading, isError: conceptResponsesError } = useConceptResponses(conceptSurveysVisible ? userId : '')
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   const loading = productsLoading || responsesLoading || conceptsLoading || conceptResponsesLoading
@@ -31,9 +34,9 @@ export function PanelistDashboard() {
   const availableProducts = assignedProducts.filter(p => !completedProductIds.has(p.id) && p.status !== 'completed');
   const completedProductsList = assignedProducts.filter(p => completedProductIds.has(p.id));
 
-  const completedConceptIds = new Set(conceptResponses.map(r => r.conceptTestId));
-  const availableConceptTests = conceptTests.filter(t => !completedConceptIds.has(t.id));
-  const completedConceptTests = conceptTests.filter(t => completedConceptIds.has(t.id));
+  const completedConceptIds = new Set(conceptSurveysVisible ? conceptResponses.map(r => r.conceptTestId) : []);
+  const availableConceptTests = conceptSurveysVisible ? conceptTests.filter(t => !completedConceptIds.has(t.id)) : [];
+  const completedConceptTests = conceptSurveysVisible ? conceptTests.filter(t => completedConceptIds.has(t.id)) : [];
 
   useEffect(() => {
     const nextClosure = completedProductsList.reduce<number | null>((earliest, product) => {
@@ -62,6 +65,9 @@ export function PanelistDashboard() {
           <span className="text-slate-500">{completedProductIds.size + completedConceptIds.size} completed</span>
         </div>
       </header>
+
+      <ScreeningInbox data={screening.data} />
+      {screening.error && <Link className="block text-sm underline" to="/panelist/screening">Check screening availability</Link>}
 
       {fetchError && (
         <Alert variant="destructive">
@@ -297,7 +303,7 @@ export function PanelistDashboard() {
       )}
 
       {/* Empty State */}
-      {!loading && !fetchError && availableProducts.length === 0 && completedProductsList.length === 0 && availableConceptTests.length === 0 && completedConceptTests.length === 0 && (
+      {!loading && !screening.isLoading && (!screening.data || screening.data.status === 'erased') && !fetchError && availableProducts.length === 0 && completedProductsList.length === 0 && availableConceptTests.length === 0 && completedConceptTests.length === 0 && (
         <Card className="bg-slate-50">
           <CardContent className="pt-12 pb-12 text-center">
             <ClipboardList className="size-16 text-slate-500 mx-auto mb-4" />

@@ -163,7 +163,7 @@ export function ProjectCard({ projectId, realProjectId, status, projectPath, onO
           <div className="mb-4 flex items-center justify-between gap-3">
             <div>
               <p className="text-sm font-semibold text-slate-900">Project path</p>
-              <p className="mt-0.5 text-xs text-slate-500">From evidence intake to a client-ready report.</p>
+              <p className="mt-0.5 text-xs text-slate-500">From evidence intake to a confirmed decision.</p>
             </div>
             <p className="shrink-0 text-xs font-semibold text-slate-500">{progressText}</p>
           </div>

@@ -41,3 +41,6 @@ supabase/.temp
 /ruvector.db
 .vercel
 .env*
+
+# Private screening protocol and answer keys
+NFI-screening*.json

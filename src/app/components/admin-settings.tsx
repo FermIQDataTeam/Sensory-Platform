@@ -1,3 +1,4 @@
+import { generationVisible } from '../lib/generation-ui';
 import { useMemo, useState } from 'react';
 import {
   Activity, AlertCircle, Brain, Building2, CheckCircle2, ClipboardCheck, Database,
@@ -229,7 +230,7 @@ export function AdminSettings() {
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Settings</h1>
           <p className="mt-1 max-w-2xl text-sm text-slate-500">
-            Set the rules that shape imports, studies, panelist access, concept generation, and reports.
+            Manage imports, studies, panelist access and workspace settings.
           </p>
           <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-slate-500">
             <span>{panelistStats.active} active panelists</span>
@@ -385,7 +386,7 @@ export function AdminSettings() {
                 </div>
               </CardContent>
             </Card>
-            <Card className="border-slate-200 shadow-sm">
+            {generationVisible && <Card className="border-slate-200 shadow-sm">
               <CardHeader><CardTitle className="flex items-center gap-2 text-lg"><KeyRoundIcon />Concept Lab limits</CardTitle></CardHeader>
               <CardContent className="space-y-4">
                 <ToggleRow
@@ -404,7 +405,7 @@ export function AdminSettings() {
                   Current image default: {conceptSettings?.defaultImageCount ?? 4} images at {conceptSettings?.defaultQuality ?? 'medium'} quality. Secret API keys stay in Supabase.
                 </div>
               </CardContent>
-            </Card>
+            </Card>}
           </div>
         </TabsContent>
 

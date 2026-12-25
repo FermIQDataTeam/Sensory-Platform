@@ -1,5 +1,6 @@
+import { generationVisible } from '../lib/generation-ui';
 import { Outlet, Link, useLocation, useNavigate } from "react-router";
-import { FlaskConical, BarChart3, GitMerge, ClipboardList, LogOut, Lightbulb, ChevronDown, Settings, FileText, FolderKanban, Menu, BookOpenText } from "lucide-react";
+import { FlaskConical, BarChart3, GitMerge, ClipboardList, Users, LogOut, Lightbulb, ChevronDown, Settings, FileText, FolderKanban, Menu, BookOpenText } from "lucide-react";
 import { useEffect } from "react";
 import { useAuth } from "../contexts/auth-context";
 import { useFoodType } from "../contexts/food-type-context";
@@ -117,8 +118,11 @@ export function MainLayout() {
     { path: "/admin",          label: "Studies",   icon: ClipboardList },
     { path: "/survey-analysis", label: "Insights", icon: BarChart3 },
     { path: "/decision",       label: "Decision",  icon: GitMerge },
-    { path: "/concept-testing", label: "Concept",  icon: Lightbulb },
-    { path: "/reports",        label: "Report",    icon: FileText },
+    { path: "/screening",      label: "Screening", icon: Users },
+    ...(generationVisible ? [
+      { path: "/concept-testing", label: "Concept",  icon: Lightbulb },
+      { path: "/reports",        label: "Report",    icon: FileText },
+    ] : []),
     { path: "/literature",      label: "Literature", icon: BookOpenText },
   ];
   const navItems = user?.role === 'admin' ? getAdminNavItems() : getPanelistNavItems();

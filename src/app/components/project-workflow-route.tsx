@@ -1,3 +1,4 @@
+import { visibleStep } from '../lib/generation-ui';
 import { lazy, Suspense, useEffect } from 'react';
 import { Navigate, useLocation, useParams } from 'react-router';
 import { FolderKanban } from 'lucide-react';
@@ -96,7 +97,7 @@ export function ProjectWorkflowRoute() {
   }, [foodType, scope, setSelection, subCategory]);
 
   if (!projectId) return <Navigate to="/" replace />;
-  if (!isProjectJourneyStep(journeyStep)) return <Navigate to={projectPath(projectId)} replace />;
+  if (!isProjectJourneyStep(journeyStep) || !visibleStep(journeyStep)) return <Navigate to={projectPath(projectId)} replace />;
   if (
     substep
     && !(

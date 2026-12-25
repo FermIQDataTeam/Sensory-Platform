@@ -167,7 +167,7 @@ export function LoginPage({ onSignup, branding }: Props) {
             Turn sensory evidence into confident launch decisions.
           </h1>
           <p className="max-w-[360px] text-base leading-7 text-white/60">
-            Keep lab data, panel feedback, decisions, concepts, and reports moving through one controlled product workflow.
+            Manage lab data, panel screening, study feedback and product decisions in one workspace.
           </p>
         </div>
 
@@ -271,7 +271,7 @@ export function LoginPage({ onSignup, branding }: Props) {
               <div className="mb-8">
                 <p className="tenant-auth-kicker mb-3 text-xs font-semibold uppercase tracking-[0.16em]">Workspace sign-in</p>
                 <h2 className="text-2xl font-semibold tracking-[-0.01em] text-slate-900">Welcome back</h2>
-                <p className="mt-2 text-sm leading-6 text-slate-700">Open your {brandName} workspace to review studies, decisions, concepts, and reports.</p>
+                <p className="mt-2 text-sm leading-6 text-slate-700">Open your {brandName} workspace to manage screening, review studies and track decisions.</p>
               </div>
 
               {authNotice && !error && (

@@ -1,3 +1,4 @@
+import { conceptSurveysVisible, generationVisible } from '../../src/app/lib/generation-ui';
 import { expect, type Page, test } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
 
@@ -87,12 +88,21 @@ test.describe('authenticated admin workflow', () => {
     await expect(prototypePanel.getByRole('heading', { name: 'Prototypes' })).toBeVisible();
     await prototypePanel.getByRole('button', { name: /\bGO\b/ }).click();
     await expect(page.getByRole('heading', { name: 'Evidence lineage' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Eligible for concept and report work' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: generationVisible ? 'Eligible for concept and report work' : 'GO confirmed' })).toBeVisible();
   });
 
   test('Concept Lab requires a confirmed GO evidence source', async ({ page }) => {
     await loginAsAdmin(page);
 
+    if (!generationVisible) {
+      const project = await openProjectWithPrototype(page);
+      for (const target of ['/concept-testing', '/reports', '/report', '/commercialization-report', project + '/concept', project + '/report?create=1']) {
+        await page.goto(target);
+        await expect(page).toHaveURL(new URL(target.startsWith(project) ? project : '/', page.url()).href);
+        await expect(page.getByRole('link', { name: /^(Concept|Report)$/ })).toHaveCount(0);
+      }
+      return;
+    }
     await page.goto('/concept-testing');
     await expect(page.getByRole('heading', { name: 'Concept Lab' })).toBeVisible();
     await expect(page.getByRole('tab', { name: 'Work queue' })).toHaveAttribute('aria-selected', 'true');
@@ -102,6 +112,7 @@ test.describe('authenticated admin workflow', () => {
   });
 
   test('Concept Lab saves progress, returns to drafts, and resumes the exact survey step', async ({ page }, testInfo) => {
+    test.skip(!generationVisible, 'Generation workspaces are hidden.');
     test.skip(testInfo.project.name !== 'chromium', 'The shared live-data write check runs once on desktop.');
     test.skip(!supabaseUrl || !supabaseAnonKey, 'VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY are required.');
     const client = createClient(supabaseUrl!, supabaseAnonKey!);
@@ -243,11 +254,18 @@ test.describe('authenticated panelist workflow', () => {
     'Dedicated DEMO_PANELIST_EMAIL and DEMO_PANELIST_PASSWORD secrets are required.',
   );
 
-  test('panelist can open the assigned synthetic tasting and concept tasks', async ({ page }) => {
+  test('panelist can access tasting tasks and only visible surveys', async ({ page }) => {
     await loginAsPanelist(page);
 
     await expect(page.getByRole('heading', { name: 'Assigned tasting tasks' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Start this task' })).toBeVisible();
+    if (!conceptSurveysVisible) {
+      await expect(page.getByText(/Marketing Evaluations|concept tasks? left/i)).toHaveCount(0);
+      await expect(page.locator('a[href^="/concept-survey/"]')).toHaveCount(0);
+      await page.goto('/concept-survey/hidden-study');
+      await expect(page.getByRole('heading', { name: 'Your task inbox' })).toBeVisible();
+      return;
+    }
     await expect(page.getByRole('heading', { name: 'Marketing Evaluations' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Begin Marketing Evaluation' })).toBeVisible();
   });

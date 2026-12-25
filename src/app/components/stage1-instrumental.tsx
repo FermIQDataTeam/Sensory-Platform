@@ -1,3 +1,4 @@
+import { generationVisible } from '../lib/generation-ui';
 import { CHART_CHROME } from '../styles/tokens';
 import { useState, useRef, useEffect, useMemo } from "react";
 import { useLocation, useNavigate } from "react-router";
@@ -875,7 +876,7 @@ export function Stage1Instrumental() {
                       {lastImportSummary.retestParentDecisionId && (
                         <Button variant="outline" size="sm" onClick={() => openImportedWorkflow(lastImportSummary, '/decision')}><ArrowRight className="size-4" />Re-run decision</Button>
                       )}
-                      <Button variant="outline" size="sm" onClick={() => openImportedWorkflow(lastImportSummary, '/concept-testing')}><Lightbulb className="size-4" />Concepts</Button>
+                      {generationVisible && <Button variant="outline" size="sm" onClick={() => openImportedWorkflow(lastImportSummary, '/concept-testing')}><Lightbulb className="size-4" />Concepts</Button>}
                     </div>
                   </div>
                 )}

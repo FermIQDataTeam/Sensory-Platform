@@ -85,7 +85,7 @@ function explainReportIssue(message: string, fallbackAction: string): string {
   return `${cleaned} ${fallbackAction}`;
 }
 
-export function evaluateProjectWorkflow(input: WorkflowEvaluatorInput): ProjectWorkflowSummary {
+export function evaluateProjectWorkflow(input: WorkflowEvaluatorInput, includeGeneration = true): ProjectWorkflowSummary {
   const batch = activeBatch(input);
   const canonicalProjectId = batch?.projectId ?? null;
   const routeProjectId = batch?.projectId ?? batch?.id ?? null;
@@ -271,7 +271,7 @@ export function evaluateProjectWorkflow(input: WorkflowEvaluatorInput): ProjectW
       ? `Evidence strength is ${latestDecision.confidence}/100. Treat this decision as cautious guidance and review the underlying evidence before downstream work.`
       : null,
     latestDecision && !productEvidenceCurrent
-      ? 'Product evidence changed or the decision is not linked to the current canonical evidence bundle. Re-run and confirm the decision before concept or report work.'
+      ? 'Product evidence changed or the decision is not linked to the current canonical evidence bundle. Re-run and confirm the decision before moving forward.'
       : null,
     latestDecision && !formulationCurrent
       ? 'The current formulation differs from the formulation evaluated by this decision. Re-test and re-confirm before downstream work.'
@@ -285,7 +285,7 @@ export function evaluateProjectWorkflow(input: WorkflowEvaluatorInput): ProjectW
     completedItems: latestDecision ? [`${latestDecision.decision} decision recorded at ISSF ${latestDecision.issfScore.toFixed(0)}`] : [],
     nextActionLabel: latestDecision?.decision === 'TWEAK' ? 'Import tweak retest data' : latestDecision?.decision === 'STOP' ? 'Review STOP rationale' : latestDecision ? 'Open decision record' : 'Review decision',
     nextActionRoute: latestDecision?.decision === 'TWEAK' ? routeFor('data', `?retest=${latestDecision.id}`) : routeFor('decision'),
-    detail: latestDecision ? `${latestDecision.decision} decision has been confirmed.${latestDecision.decision === 'GO' ? ' Concept and report paths are unlocked.' : ' This does not unlock commercialization readiness.'}` : 'Decision recommendation is waiting for review.',
+    detail: latestDecision ? `${latestDecision.decision} decision has been confirmed.` : 'Decision recommendation is waiting for review.',
     relatedEntityIds: { decisionRecordIds: latestDecision ? [latestDecision.id] : [] },
   }));
 
@@ -391,13 +391,14 @@ export function evaluateProjectWorkflow(input: WorkflowEvaluatorInput): ProjectW
     relatedEntityIds: { reportIds: projectReports.map(report => report.id) },
   }));
 
-  const stages = [dataStage, studiesStage, responsesStage, insightsStage, decisionStage, conceptStage, reportStage];
+  const stages = [dataStage, studiesStage, responsesStage, insightsStage, decisionStage];
+  if (includeGeneration) stages.push(conceptStage, reportStage);
   const rollup = overall(stages);
   const nextAction = latestDecision?.decision === 'TWEAK' || latestDecision?.decision === 'STOP'
     ? {
         label: decisionStage.nextActionLabel,
         description: latestDecision.decision === 'TWEAK'
-          ? 'Import the reformulated or adjusted batch into this project before reconsidering concept or report work.'
+          ? 'Import the reformulated or adjusted batch into this project before reconsidering the decision.'
           : decisionStage.detail,
         route: decisionStage.nextActionRoute,
         stageId: decisionStage.id,

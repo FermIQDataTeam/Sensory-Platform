@@ -1,3 +1,4 @@
+import { generationVisible } from '../lib/generation-ui';
 import { AlertTriangle, CheckCircle2, ChevronDown, CloudCog, Database, RefreshCw, ShieldCheck, WalletCards, XCircle } from 'lucide-react';
 import { Link } from 'react-router';
 import { Badge } from './ui/badge';
@@ -67,7 +68,7 @@ export function OperationsHealthPanel() {
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-lg border border-slate-200 bg-white lg:grid lg:grid-cols-3 lg:divide-x lg:divide-slate-200">
+      <div className={`overflow-hidden rounded-lg border border-slate-200 bg-white lg:grid lg:divide-x lg:divide-slate-200 ${generationVisible ? 'lg:grid-cols-3' : 'lg:grid-cols-2'}`}>
         <section className="border-b border-slate-200 p-5 lg:border-b-0">
           <header>
             <div className="flex items-start justify-between gap-3">
@@ -135,7 +136,7 @@ export function OperationsHealthPanel() {
               <>
                 <div className="flex justify-between gap-3"><span className="text-slate-500">Indexed documents</span><strong>{rag.data.document_count}</strong></div>
                 <div className="flex justify-between gap-3"><span className="text-slate-500">Search chunks</span><strong>{rag.data.chunk_count.toLocaleString()}</strong></div>
-                <div className="flex justify-between gap-3"><span className="text-slate-500">Report writer</span><strong>{rag.data.llm_enabled ? rag.data.llm_provider : 'Deterministic'}</strong></div>
+                {generationVisible && <div className="flex justify-between gap-3"><span className="text-slate-500">Report writer</span><strong>{rag.data.llm_enabled ? rag.data.llm_provider : 'Deterministic'}</strong></div>}
               </>
             ) : (
               <p className="rounded-md bg-rose-50 p-3 text-rose-700">The research service did not answer its authenticated health check.</p>
@@ -146,7 +147,7 @@ export function OperationsHealthPanel() {
           </div>
         </section>
 
-        <section className="p-5">
+        {generationVisible && <section className="p-5">
           <header>
             <div className="flex items-start justify-between gap-3">
               <div>
@@ -169,7 +170,7 @@ export function OperationsHealthPanel() {
               Report-agent token use is recorded in each report. A shared monthly report cap remains unavailable until durable AI jobs can be added to the restored database and research service.
             </p>
           </div>
-        </section>
+        </section>}
       </div>
 
       <section className="border-t border-slate-200 pt-5">

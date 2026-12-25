@@ -55,10 +55,10 @@ export function PrivacyPolicy() {
       icon={ShieldCheck}
     >
       <Section title="Information We Collect">
-        <p>We collect account details such as name and email, panelist identifiers, food-allergy and medically required avoidance declarations, assigned study activity, questionnaire responses, product ratings, comments, concept feedback, timestamps, and technical metadata needed to operate the platform.</p>
+        <p>We collect account details such as name and email, panelist identifiers, food-allergy and medically required avoidance declarations, assigned study activity, questionnaire responses, screening interview answers and researcher assessments, product ratings, comments, concept feedback, timestamps, and technical metadata needed to operate the platform.</p>
       </Section>
       <Section title="How We Use Information">
-        <p>Data is used to administer sensory studies, assign surveys, analyze food product performance, generate reports, improve study design, and maintain platform security and reliability.</p>
+        <p>Data is used to select panels, administer sensory studies, assign surveys, analyze food product performance, generate reports, improve study design, and maintain platform security and reliability.</p>
       </Section>
       <Section title="Who Can Access It">
         <p>Authorized study administrators may access panelist and study data for research operations. They may review a panelist's safety declaration when preparing or verifying a study; each declaration view is logged. Panelists can access their own assigned questionnaires and submissions where the product allows it.</p>

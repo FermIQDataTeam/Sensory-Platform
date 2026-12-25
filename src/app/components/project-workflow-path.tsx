@@ -53,8 +53,8 @@ export function ProjectWorkflowPath({
     <ol
       aria-label="Project order of operations"
       className={cn(
-        'grid grid-cols-1 gap-3',
-        compact ? 'min-w-[30rem] grid-cols-7 gap-0' : 'md:grid-cols-7 md:gap-0',
+        'grid gap-3',
+        compact ? 'min-w-[24rem] grid-flow-col auto-cols-fr gap-0' : 'md:grid-flow-col md:auto-cols-fr md:gap-0',
       )}
     >
       {stages.map((stage, index) => {

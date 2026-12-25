@@ -1,3 +1,4 @@
+import { conceptSurveysVisible, generationVisible } from './lib/generation-ui';
 import { lazy, Suspense } from "react";
 import { createBrowserRouter, Navigate } from "react-router";
 import { MainLayout } from "./components/main-layout";
@@ -6,6 +7,8 @@ import { AdminSettings } from "./components/admin-settings";
 import { RouteErrorBoundary } from "./components/route-error-boundary";
 import { LegacyWorkflowRoute } from "./components/legacy-workflow-route";
 
+const ResearcherScreening = lazy(() => import('./components/screening/researcher'));
+const ParticipantScreening = lazy(() => import('./components/screening/participant'));
 const OverviewDashboard = lazy(() => import("./components/overview-dashboard").then(m => ({ default: m.OverviewDashboard })));
 const ProjectWorkflowRoute = lazy(() => import("./components/project-workflow-route").then(m => ({ default: m.ProjectWorkflowRoute })));
 const Stage1Instrumental = lazy(() => import("./components/stage1-instrumental").then(m => ({ default: m.Stage1Instrumental })));
@@ -101,14 +104,15 @@ export const router = createBrowserRouter([
           { path: "stage1", element: <LegacyWorkflowRoute><Stage1Instrumental /></LegacyWorkflowRoute> },
           { path: "survey-analysis", element: <LegacyWorkflowRoute><SurveyAnalysis /></LegacyWorkflowRoute> },
           { path: "decision", element: <LegacyWorkflowRoute><Stage4Enhanced /></LegacyWorkflowRoute> },
+          { path: "screening", Component: ResearcherScreening },
           { path: "admin", element: <AdminConfig mode="admin" /> },
           { path: "responses", element: <Navigate to="/admin" replace /> },
           { path: "settings", Component: AdminSettings },
-          { path: "concept-testing", element: <LegacyWorkflowRoute><ConceptTesting /></LegacyWorkflowRoute> },
-          { path: "reports", element: <LegacyWorkflowRoute><ReportsPage /></LegacyWorkflowRoute> },
+          { path: "concept-testing", element: !generationVisible ? <Navigate to="/" replace /> : <LegacyWorkflowRoute><ConceptTesting /></LegacyWorkflowRoute> },
+          { path: "reports", element: !generationVisible ? <Navigate to="/" replace /> : <LegacyWorkflowRoute><ReportsPage /></LegacyWorkflowRoute> },
           { path: "literature", Component: LiteratureLibraryPage },
-          { path: "report", element: <LegacyWorkflowRoute><CommercializationReportPage /></LegacyWorkflowRoute> },
-          { path: "commercialization-report", element: <LegacyWorkflowRoute><CommercializationReportPage /></LegacyWorkflowRoute> },
+          { path: "report", element: !generationVisible ? <Navigate to="/" replace /> : <LegacyWorkflowRoute><CommercializationReportPage /></LegacyWorkflowRoute> },
+          { path: "commercialization-report", element: !generationVisible ? <Navigate to="/" replace /> : <LegacyWorkflowRoute><CommercializationReportPage /></LegacyWorkflowRoute> },
         ],
       },
       {
@@ -118,6 +122,7 @@ export const router = createBrowserRouter([
           </Suspense>
         ),
         children: [
+          { path: "panelist/screening", Component: ParticipantScreening },
           { path: "panelist", Component: PanelistDashboard },
           { path: "panelist/profile", Component: PanelistProfileSetupPage },
         ],
@@ -129,7 +134,7 @@ export const router = createBrowserRouter([
           </Suspense>
         ),
         children: [
-          { path: "concept-survey/:conceptId", Component: ConceptSurvey },
+          { path: "concept-survey/:conceptId", element: conceptSurveysVisible ? <ConceptSurvey /> : <Navigate to="/" replace /> },
           { path: "questionnaire-info/:productId", Component: QuestionnaireDescription },
           { path: "questionnaire/:productId", Component: QuestionnaireForm },
           { path: "multi-sample-info/:productId", Component: MultiSampleDescription },

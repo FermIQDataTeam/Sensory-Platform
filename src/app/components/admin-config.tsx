@@ -1,3 +1,4 @@
+import { conceptSurveysVisible, generationVisible } from '../lib/generation-ui';
 import { useMemo, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useSearchParams } from 'react-router';
@@ -259,7 +260,7 @@ export function AdminConfig({
 
   const allStudySummaries = useMemo(() => buildStudySummaries({
     products,
-    concepts: conceptStudies,
+    concepts: conceptSurveysVisible ? conceptStudies : [],
     responses: allResponses,
     conceptResponseCounts,
     importBatches,
@@ -711,7 +712,7 @@ export function AdminConfig({
       {/* ── Studies tab ── */}
       {activeTab === 'products' && <>
 
-      {!isResponsesMode && <div className="grid gap-3 md:grid-cols-3">
+      {!isResponsesMode && <div className={generationVisible ? "grid gap-3 md:grid-cols-3" : "grid gap-3 md:grid-cols-2"}>
         <button
           type="button"
           onClick={() => openCreateModal('single')}
@@ -728,13 +729,13 @@ export function AdminConfig({
           <div className="flex items-center gap-2 font-semibold text-purple-950"><Layers className="size-4 text-purple-700" />Triangle Test</div>
           <p className="mt-1 text-xs leading-5 text-purple-800">Three coded samples with one odd-sample discrimination choice.</p>
         </button>
-        <Link
+        {generationVisible && <Link
           to="/concept-testing"
           className="rounded-lg border border-teal-200 bg-teal-50 p-4 text-left transition hover:border-teal-400 hover:bg-teal-100"
         >
           <div className="flex items-center gap-2 font-semibold text-teal-950"><Lightbulb className="size-4 text-teal-700" />Concept Test</div>
           <p className="mt-1 text-xs leading-5 text-teal-800">Market-facing idea validation: claims, imagery, pricing, and purchase intent.</p>
-        </Link>
+        </Link>}
       </div>}
 
       {!isResponsesMode && batchesAwaitingSurveySetup.length > 0 && (
@@ -813,7 +814,7 @@ export function AdminConfig({
               ))}
             </div>
             <div className="flex rounded-lg border border-slate-200 overflow-hidden text-xs bg-white">
-              {(['all', 'product_sensory', 'multi_sample', 'concept_test'] as const).map(type => {
+              {(['all', 'product_sensory', 'multi_sample', 'concept_test'] as const).filter(type => conceptSurveysVisible || type !== 'concept_test').map(type => {
                 const label = type === 'all' ? 'All types' : getStudyTypeMeta(type).shortLabel;
                 return (
                 <button
@@ -855,12 +856,12 @@ export function AdminConfig({
               <p className="mt-1 max-w-md text-xs text-slate-500">
                 {isResponsesMode
                   ? 'Create and launch a study before response collection can begin.'
-                  : 'Start with a product sensory study, a triangle test, or a concept test. Each template stays structured for scoring and reporting.'}
+                  : 'Start with a product sensory study or a triangle test.'}
               </p>
               {!isResponsesMode && <div className="mt-4 flex gap-2">
                 <Button size="sm" onClick={() => openCreateModal('single')}><Plus className="size-3.5 mr-1" />Product sensory</Button>
                 <Button size="sm" variant="outline" onClick={() => openCreateModal('multi')}><Layers className="size-3.5 mr-1" />Triangle test</Button>
-                <Button size="sm" variant="outline" asChild><Link to="/concept-testing"><Lightbulb className="size-3.5 mr-1" />Concept test</Link></Button>
+                {generationVisible && <Button size="sm" variant="outline" asChild><Link to="/concept-testing"><Lightbulb className="size-3.5 mr-1" />Concept test</Link></Button>}
               </div>}
             </div>
           ) : (
@@ -975,7 +976,7 @@ export function AdminConfig({
                         <Button size="sm" onClick={() => setSelectedProduct(product.id)} className="h-8 bg-slate-900 text-xs hover:bg-slate-800">
                           <Edit2 className="mr-1 size-3.5" />Edit
                         </Button>
-                      ) : (
+                      ) : generationVisible && (
                         <Button size="sm" asChild className={`h-8 text-xs ${meta.actionClassName}`}>
                           <Link to="/concept-testing"><Edit2 className="mr-1 size-3.5" />Edit</Link>
                         </Button>
@@ -1086,6 +1087,7 @@ export function AdminConfig({
       {/* ── Panelists tab ── */}
       {activeTab === 'panelists' && <>
 
+      <Button variant="outline" asChild><Link to="/screening">Open panel screening</Link></Button>
       <PanelistInviteForm />
 
       {panelists.length === 0 ? (

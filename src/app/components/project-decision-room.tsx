@@ -1,3 +1,4 @@
+import { generationVisible, visibleStep } from '../lib/generation-ui';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { formatDistanceToNow } from 'date-fns';
@@ -278,7 +279,7 @@ function RDWorkspace({
           </div>
         )}
 
-        <EvidenceLineage items={lineage} />
+        <EvidenceLineage items={lineage.filter(item => visibleStep(item.id))} />
       </main>
 
       <aside className="border-t border-slate-200 bg-white p-4 sm:p-5 lg:border-l lg:border-t-0" aria-label="Prototype action panel">
@@ -297,9 +298,9 @@ function RDWorkspace({
         <div className={`mt-6 rounded-lg border p-3 ${eligibilityClasses(eligibility.tone)}`}>
           <h3 className="flex items-center gap-2 text-sm font-semibold">
             {eligibility.blockers.length > 0 ? <Lock className="size-4" aria-hidden /> : <ShieldCheck className="size-4" aria-hidden />}
-            {eligibility.label}
+            {!generationVisible && prototype.decision?.decision === 'GO' ? 'GO confirmed' : eligibility.label}
           </h3>
-          <p className="mt-1.5 text-xs leading-5 opacity-80">{eligibility.detail}</p>
+          <p className="mt-1.5 text-xs leading-5 opacity-80">{!generationVisible && prototype.decision?.decision === 'GO' ? 'The decision is recorded for this prototype.' : eligibility.detail}</p>
           {(eligibility.blockers.length > 0 || eligibility.warnings.length > 0) && (
             <ul className="mt-3 space-y-1.5 border-t border-current/15 pt-3 text-xs leading-5">
               {[...eligibility.blockers, ...eligibility.warnings].map(item => <li key={item}>• {item}</li>)}

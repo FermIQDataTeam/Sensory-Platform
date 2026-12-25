@@ -39,8 +39,8 @@ export function ConsentGate() {
         <CardContent className="space-y-5 pt-6">
           <div className="grid gap-3 sm:grid-cols-2">
             {[
-              ['What we collect', 'Account details, assigned survey activity, sensory ratings, comments, and concept responses.'],
-              ['How it is used', 'To run food research, analyze product performance, and improve product development decisions.'],
+              ['What we collect', 'Account details, screening interviews and activities, survey responses, sensory ratings and comments.'],
+              ['How it is used', 'To select panels, run food research, analyze product performance and guide development decisions.'],
               ['Your choice', 'Participation is voluntary. You can stop using the platform or contact the study administrator about your data.'],
               ['Data care', 'Access is limited to authorized users for sensory research and administration.'],
             ].map(([title, body]) => (

@@ -1,3 +1,4 @@
+import { generationVisible } from '../lib/generation-ui';
 import { useMemo, useState } from "react";
 import { Link, useLocation, useParams } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
@@ -369,7 +370,7 @@ export function Stage4Enhanced() {
         title="Decision Review"
         description="Review the recommendation, confirm the outcome, and move the project forward."
         status={selected ? <DataProvenanceBadge provenance={selectedIsReference ? 'reference' : 'live'} /> : null}
-        actions={(
+        actions={generationVisible && (
           <div className="flex flex-wrap items-center gap-2">
             <Button variant="outline" size="sm" disabled={reportExporting} onClick={() => exportReport('pdf', sampleDecisions)}>
               <FileText className="size-4" />
@@ -394,11 +395,11 @@ export function Stage4Enhanced() {
                 {confirmedDecisionForSelection.sampleName} is confirmed for commercialization.
               </p>
               <p className="mt-1 text-sm text-emerald-800">
-                The decision is locked. Continue to concept validation or open the report workspace to prepare the client deliverable.
+                The decision is locked.
               </p>
             </div>
           </div>
-          <div className="flex flex-wrap gap-2">
+          {generationVisible && <div className="flex flex-wrap gap-2">
             <Button asChild size="sm" variant="outline">
               <Link to={workflowStagePath(
                 'report',
@@ -424,7 +425,7 @@ export function Stage4Enhanced() {
                 Open Concept Lab
               </Link>
             </Button>
-          </div>
+          </div>}
         </div>
       )}
 
