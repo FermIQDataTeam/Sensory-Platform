@@ -29,7 +29,7 @@ function initialManualCodeFromUrl(token: string) {
 export function PanelistKitJoinPage() {
   const { token = '' } = useParams<{ token: string }>();
   const navigate = useNavigate();
-  const { user, login, loading } = useAuth();
+  const { user, login, loading, authNotice } = useAuth();
   const initialManualCode = initialManualCodeFromUrl(token);
   const [manualCodeInput, setManualCodeInput] = useState(initialManualCode);
   const [manualCodeLookup, setManualCodeLookup] = useState(initialManualCode);
@@ -102,30 +102,42 @@ export function PanelistKitJoinPage() {
       setMessage(pwError);
       return;
     }
-    setBusy(true);
-    const acceptedAt = new Date().toISOString();
-    const { data, error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        data: {
-          name,
-          org_id: invite.orgId,
-          consent_accepted_at: acceptedAt,
-          consent_version: CURRENT_CONSENT_VERSION,
-          consent_user_agent: typeof navigator !== 'undefined' ? navigator.userAgent : null,
-        },
-      },
-    });
-    setBusy(false);
-    if (error) {
+    if (!name.trim() || busy) {
       setMessageType('error');
-      setMessage(error.message);
+      setMessage('Enter your full name.');
       return;
     }
-    if (!data.session) {
-      setMessageType('info');
-      setMessage(`Account created. Check your email to confirm it, then return to this page. Your box code is ${invite.kitCode}.`);
+    setBusy(true);
+    const acceptedAt = new Date().toISOString();
+    try {
+      const { data, error } = await supabase.auth.signUp({
+        email: email.trim(),
+        password,
+        options: {
+          data: {
+            name: name.trim(),
+            org_id: invite.orgId,
+            account_type: 'panelist_box',
+            consent_accepted_at: acceptedAt,
+            consent_version: CURRENT_CONSENT_VERSION,
+            consent_user_agent: typeof navigator !== 'undefined' ? navigator.userAgent : null,
+          },
+        },
+      });
+      if (error) {
+        setMessageType('error');
+        setMessage(error.message);
+        return;
+      }
+      if (!data.session) {
+        setMessageType('info');
+        setMessage(`Account created. Check your email to confirm it. If admin approval is required, wait for approval before returning to this page. Your box code is ${invite.kitCode}.`);
+      }
+    } catch {
+      setMessageType('error');
+      setMessage('Unable to reach the sign-up service. Check your connection and try again.');
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -199,7 +211,7 @@ export function PanelistKitJoinPage() {
   if (loading || (manualCodeLookup && isLoading) || (token && isLoading)) return <div className="flex min-h-screen items-center justify-center bg-slate-50 p-6"><div className="w-full max-w-md space-y-3" aria-label="Loading box pass"><div className="h-7 w-40 animate-pulse rounded bg-slate-200" /><div className="h-36 animate-pulse rounded-lg bg-slate-200" /><div className="h-64 animate-pulse rounded-lg bg-slate-200" /></div></div>;
 
   if (!token && !invite) return (
-    <div className="min-h-screen bg-slate-50 px-4 py-8"><main className="mx-auto max-w-md space-y-5"><div className="flex items-center gap-2 text-sm font-bold text-slate-700"><QrCode className="size-4" />NFI at-home panel</div><section className="rounded-lg border border-slate-200 bg-white p-5"><KeyRound className="size-6 text-slate-600" /><h1 className="mt-4 text-2xl font-bold tracking-tight text-slate-950">Enter the code from your box</h1><p className="mt-2 text-sm leading-6 text-slate-600">Use the short fallback code printed directly below the QR square.</p><form onSubmit={handleManualLookup} className="mt-5 space-y-3"><div className="space-y-1.5"><Label htmlFor="manual-kit-code">Box code</Label><Input id="manual-kit-code" placeholder="NFI-8F2K1A3B" value={manualCodeInput} onChange={event => setManualCodeInput(normalizeBoxCode(event.target.value))} required className="h-11 font-mono uppercase tracking-wide" autoCapitalize="characters" autoCorrect="off" spellCheck={false} /></div><Button type="submit" className="h-11 w-full bg-slate-900 hover:bg-slate-800">Find my box</Button></form>{isError && <Alert variant="destructive" className="mt-4"><AlertCircle className="size-4" /><AlertDescription>We could not find that code. Check each character on the insert and try again.</AlertDescription></Alert>}</section>{issuePanel}</main></div>
+    <div className="min-h-screen bg-slate-50 px-4 py-8"><main className="mx-auto max-w-md space-y-5"><div className="flex items-center gap-2 text-sm font-bold text-slate-700"><QrCode className="size-4" />NFI at-home panel</div><section className="rounded-lg border border-slate-200 bg-white p-5"><KeyRound className="size-6 text-slate-600" /><h1 className="mt-4 text-2xl font-bold tracking-tight text-slate-950">Enter the code from your box</h1><p className="mt-2 text-sm leading-6 text-slate-600">Use the code printed below the QR square. If you received an account invitation by email, follow the link in that email instead.</p><form onSubmit={handleManualLookup} className="mt-5 space-y-3"><div className="space-y-1.5"><Label htmlFor="manual-kit-code">Box code</Label><Input id="manual-kit-code" placeholder="NFI-8F2K1A3B" value={manualCodeInput} onChange={event => setManualCodeInput(normalizeBoxCode(event.target.value))} required className="h-11 font-mono uppercase tracking-wide" autoCapitalize="characters" autoCorrect="off" spellCheck={false} /></div><Button type="submit" className="h-11 w-full bg-slate-900 hover:bg-slate-800">Find my box</Button></form>{isError && <Alert variant="destructive" className="mt-4"><AlertCircle className="size-4" /><AlertDescription>We could not find that code. Check each character on the insert and try again.</AlertDescription></Alert>}</section>{issuePanel}<a href="/" className="block text-center text-sm underline">Back to sign in</a></main></div>
   );
 
   if (isError || !invite) return <div className="flex min-h-screen items-center justify-center bg-slate-50 p-6"><section className="w-full max-w-md rounded-lg border border-rose-200 bg-white p-5"><AlertCircle className="size-8 text-rose-600" /><h1 className="mt-4 text-2xl font-bold text-slate-950">We cannot open this box pass</h1><p className="mt-2 text-sm leading-6 text-slate-600">The QR may be invalid or no longer active. Use the fallback code on the insert or contact the study team.</p><Button type="button" variant="outline" className="mt-5 w-full" onClick={() => navigate('/join')}>Enter the box code instead</Button></section></div>;
@@ -226,6 +238,7 @@ export function PanelistKitJoinPage() {
           <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 border-t border-slate-100 pt-4 text-sm"><span><span className="block text-xs text-slate-500">Box code</span><strong className="font-mono text-slate-900">{invite.kitCode}</strong></span><span><span className="block text-xs text-slate-500">Tasks</span><strong className="text-slate-900">{assignedTaskCount}</strong></span>{invite.responseDeadline && <span><span className="block text-xs text-slate-500">Complete by</span><strong className="text-slate-900">{new Date(invite.responseDeadline).toLocaleDateString()}</strong></span>}</div>
         </section>
 
+        {!user && authNotice && <Alert><AlertDescription>{authNotice}</AlertDescription></Alert>}
         {message && <Alert variant={messageType === 'error' ? 'destructive' : 'default'} className={messageType === 'success' ? 'border-emerald-300 bg-emerald-50' : messageType === 'info' ? 'border-blue-300 bg-blue-50' : undefined}>{messageType === 'success' ? <CheckCircle2 className="size-4 text-emerald-600" /> : messageType === 'info' ? <Info className="size-4 text-blue-600" /> : <AlertCircle className="size-4" />}<AlertDescription className={messageType === 'success' ? 'text-emerald-800' : messageType === 'info' ? 'text-blue-900' : undefined}>{message}</AlertDescription></Alert>}
         {unavailable && <Alert variant="destructive"><AlertCircle className="size-4" /><AlertDescription>This box pass is {invite.calculatedStatus}. Do not taste from it; contact the study team if this seems wrong.</AlertDescription></Alert>}
         {claimedByOther && <Alert variant="destructive"><AlertCircle className="size-4" /><AlertDescription>This box has already been claimed by another panelist. Check the printed code before continuing.</AlertDescription></Alert>}
@@ -239,8 +252,8 @@ export function PanelistKitJoinPage() {
               {mode === 'signup' && <div className="space-y-1.5"><Label htmlFor="kit-name">Full name</Label><Input id="kit-name" value={name} onChange={event => setName(event.target.value)} required autoComplete="name" className="h-11" /></div>}
               <div className="space-y-1.5"><Label htmlFor="kit-email">Email</Label><Input id="kit-email" type="email" value={email} onChange={event => setEmail(event.target.value)} required autoComplete="email" className="h-11" /></div>
               <div className="space-y-1.5"><Label htmlFor="kit-password">Password</Label><Input id="kit-password" type="password" value={password} onChange={event => setPassword(event.target.value)} required minLength={8} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} className="h-11" />{mode === 'signup' && <p className="text-xs text-slate-500">8+ characters, including one capital letter and one number.</p>}</div>
-              {mode === 'signup' && <label className="flex cursor-pointer items-start gap-3 rounded-md bg-slate-50 p-3 text-sm leading-5 text-slate-700"><input type="checkbox" checked={consent} onChange={event => setConsent(event.target.checked)} className="mt-1 size-4 accent-slate-900" /><span>I agree to the panelist consent terms and understand that my responses are used for sensory research.</span></label>}
-              <Button type="submit" disabled={busy || (mode === 'signup' && !consent)} className="h-11 w-full bg-slate-900 hover:bg-slate-800">{busy ? 'Please wait…' : mode === 'signup' ? 'Create account and claim box' : 'Sign in and claim box'}</Button>
+              {mode === 'signup' && <label className="flex cursor-pointer items-start gap-3 rounded-md bg-slate-50 p-3 text-sm leading-5 text-slate-700"><input type="checkbox" checked={consent} onChange={event => setConsent(event.target.checked)} className="mt-1 size-4 accent-slate-900" /><span>I agree to the <a className="underline" href="/panelist-consent" target="_blank" rel="noopener noreferrer">panelist consent terms</a> and understand that my responses are used for sensory research.</span></label>}
+              <Button type="submit" disabled={busy || (mode === 'signup' && !consent)} className="h-11 w-full bg-slate-900 hover:bg-slate-800">{busy ? 'Please wait…' : mode === 'signup' ? 'Create panelist account' : 'Sign in and claim box'}</Button>
             </form>
           </section>
         )}

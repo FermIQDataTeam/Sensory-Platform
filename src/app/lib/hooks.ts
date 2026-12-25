@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   fetchProducts, fetchActiveProducts, fetchTemplates,
+  fetchPanelistApplications, reviewPanelistApplication,
   fetchPanelists, fetchOwnPanelistProfileSetup, fetchPanelistReliability, invitePanelistAccount,
   fetchAllResponses, fetchResponseCountsByProduct, fetchResponsesForProducts, fetchUserResponses,
   fetchConceptTestsForPanelist, fetchUserConceptResponses,
@@ -85,6 +86,7 @@ export const queryKeys = {
   myAdminAccessRequest: ['myAdminAccessRequest'] as const,
   activeProducts: ['activeProducts'] as const,
   templates: ['templates'] as const,
+  panelistApplications: ['panelistApplications'] as const,
   panelists: ['panelists'] as const,
   ownPanelistProfileSetup: ['ownPanelistProfileSetup'] as const,
   eligiblePanelists: (target: SampleEligibilityTarget) => ['eligiblePanelists', target.productId ?? '', target.formulationVersionId ?? ''] as const,
@@ -288,6 +290,21 @@ export function useTemplates() {
 
 export function usePanelists(enabled = true) {
   return useQuery({ queryKey: queryKeys.panelists, queryFn: fetchPanelists, enabled })
+}
+
+export function usePanelistApplications() {
+  return useQuery({ queryKey: queryKeys.panelistApplications, queryFn: fetchPanelistApplications })
+}
+
+export function useReviewPanelistApplication() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: reviewPanelistApplication,
+    onSettled: async () => {
+      await Promise.all([queryKeys.panelistApplications, queryKeys.panelists, queryKeys.auditEvents]
+        .map(queryKey => qc.invalidateQueries({ queryKey })))
+    },
+  })
 }
 
 export function useOwnPanelistProfileSetup(enabled = true) {

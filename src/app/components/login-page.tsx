@@ -18,6 +18,7 @@ export interface LoginBranding {
 }
 
 interface Props {
+  onPanelistSignup?: () => void;
   onSignup?: () => void;
   branding?: LoginBranding;
 }
@@ -68,7 +69,7 @@ function mapLoginError(msg: string): string {
 // VITE_ENABLE_GOOGLE_SIGNIN unset; set it to 'true' to ship the button.
 const googleSignInEnabled = import.meta.env.VITE_ENABLE_GOOGLE_SIGNIN === 'true';
 
-export function LoginPage({ onSignup, branding }: Props) {
+export function LoginPage({ onPanelistSignup, onSignup, branding }: Props) {
   const tenantSlug = getTenantSlug();
   const brandIdentity = resolveWorkspaceBrandIdentity({
     ...branding,
@@ -167,7 +168,7 @@ export function LoginPage({ onSignup, branding }: Props) {
             Turn sensory evidence into confident launch decisions.
           </h1>
           <p className="max-w-[360px] text-base leading-7 text-white/60">
-            Keep lab data, panel feedback, decisions, concepts, and reports moving through one controlled product workflow.
+            Manage lab data, study feedback and product decisions in one workspace.
           </p>
         </div>
 
@@ -271,7 +272,7 @@ export function LoginPage({ onSignup, branding }: Props) {
               <div className="mb-8">
                 <p className="tenant-auth-kicker mb-3 text-xs font-semibold uppercase tracking-[0.16em]">Workspace sign-in</p>
                 <h2 className="text-2xl font-semibold tracking-[-0.01em] text-slate-900">Welcome back</h2>
-                <p className="mt-2 text-sm leading-6 text-slate-700">Open your {brandName} workspace to review studies, decisions, concepts, and reports.</p>
+                <p className="mt-2 text-sm leading-6 text-slate-700">Open your {brandName} workspace to review studies and track decisions.</p>
               </div>
 
               {authNotice && !error && (
@@ -367,17 +368,16 @@ export function LoginPage({ onSignup, branding }: Props) {
               )}
 
               <div className="mt-7 border-t border-slate-200/70 pt-6 text-center">
-                {onSignup ? (
-                  <button
-                    type="button"
-                    onClick={onSignup}
-                    className="tenant-auth-link rounded-md text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand)]/20"
-                  >
-                    Joining a panel?{' '}
-                    <span className="font-semibold underline underline-offset-2">Create account</span>
+                {onPanelistSignup ? (
+                  <Button type="button" variant="outline" onClick={onPanelistSignup} className="h-11 w-full">
+                    Sign up as a panelist
+                  </Button>
+                ) : <p className="text-sm font-semibold text-slate-900">Joining a tasting panel?</p>}
+                <p className="mt-1 text-sm leading-6 text-slate-600">Open your email invitation or <a href="/join" className="tenant-auth-link font-semibold underline underline-offset-2">enter your box code</a>.</p>
+                {onSignup && (
+                  <button type="button" onClick={onSignup} className="tenant-auth-link mt-3 text-sm font-semibold underline underline-offset-2">
+                    Request company workspace access
                   </button>
-                ) : (
-                  <p className="text-sm leading-6 text-slate-700">Panelist access is managed by the workspace admin.</p>
                 )}
                 <div className="mt-5 flex items-center justify-center gap-3 text-xs font-medium text-slate-500">
                   <a href="/privacy" className="tenant-auth-link rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand)]/20">Privacy</a>

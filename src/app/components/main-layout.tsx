@@ -260,7 +260,8 @@ export function MainLayout() {
 
       <div className="mx-auto flex max-w-[1600px] items-start px-4 py-6 sm:px-6 lg:py-8">
         <main className="flex-1 min-w-0">
-          {user?.role === 'panelist' && location.pathname !== '/panelist/profile' && (workspaceSettings?.requirePanelistConsent ?? true) && !user.consentAcceptedAt ? <ConsentGate /> : <Outlet />}
+          {/* Incomplete profiles are routed to setup, which collects research consent. */}
+          {user?.role === 'panelist' && user.profileCompletedAt && user.eligibilityCompletedAt && location.pathname !== '/panelist/profile' && (workspaceSettings?.requirePanelistConsent ?? true) && !user.consentAcceptedAt ? <ConsentGate /> : <Outlet />}
         </main>
       </div>
     </div>

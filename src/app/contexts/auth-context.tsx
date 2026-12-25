@@ -14,6 +14,7 @@ export interface User {
   orgId: string;
   orgSlug: string;
   panelistId?: string;
+  createdPasswordAtSignup?: boolean;
   status?: 'active' | 'inactive' | 'archived';
   consentAcceptedAt?: string | null;
   consentVersion?: string | null;
@@ -80,7 +81,7 @@ async function loadProfile(supabaseUser: SupabaseUser): Promise<ProfileResult> {
     .select(PROFILE_WITH_ORGANIZATION_SELECT)
     .eq('id', supabaseUser.id)
     .single();
-  if (error || !data) {
+  if ((error || !data) && supabaseUser.user_metadata?.account_type !== 'panelist_application') {
     try {
       await requestAdminAccess();
       const retry = await supabase
@@ -95,6 +96,9 @@ async function loadProfile(supabaseUser: SupabaseUser): Promise<ProfileResult> {
     }
   }
   if (error || !data) return { profile: null, blockedMessage: null };
+  if (data.status === 'pending') {
+    return { profile: null, blockedMessage: 'Your panelist application is waiting for admin approval. Sign in again after approval to complete your profile.' };
+  }
   if (data.status && data.status !== 'active') {
     return { profile: null, blockedMessage: 'This account has been deactivated. Contact your study administrator.' };
   }
@@ -139,6 +143,8 @@ async function loadProfile(supabaseUser: SupabaseUser): Promise<ProfileResult> {
       name: data.name ?? supabaseUser.email ?? '',
       orgId: organization.id,
       orgSlug: organization.slug,
+      // Presentation hint only. Membership and permissions come from the profile.
+      createdPasswordAtSignup: ['panelist_application', 'panelist_box'].includes(supabaseUser.user_metadata?.account_type),
       panelistId: data.panelist_id ?? undefined,
       status: (data.status ?? 'active') as 'active' | 'archived' | 'inactive',
       consentAcceptedAt: data.consent_accepted_at ?? null,

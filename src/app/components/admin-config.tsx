@@ -53,6 +53,7 @@ import {
 } from '../lib/studies';
 import { generateBlindCode, isValidBlindCode, withBlindSampleCodes } from '../lib/blind-study';
 import { WorkflowPageHeader } from './workflow-page-header';
+import { PanelistApplications } from './panelist-applications';
 import { PanelistInviteForm } from './panelist-invite-form';
 import { PanelistDirectory } from './panelist-directory';
 import { ImportedSurveyBatchConfiguration } from './imported-survey-batch-configuration';
@@ -1086,6 +1087,7 @@ export function AdminConfig({
       {/* ── Panelists tab ── */}
       {activeTab === 'panelists' && <>
 
+      <PanelistApplications />
       <PanelistInviteForm />
 
       {panelists.length === 0 ? (

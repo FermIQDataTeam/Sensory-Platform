@@ -210,6 +210,17 @@ describe.skipIf(!CONFIGURED)('RLS tenant isolation', () => {
       expect((await reviewer.from('profiles').update({ status: 'archived' })
         .eq('id', boxId).eq('status', 'pending').select('id').single()).data).toEqual({ id: boxId });
       expect((await box.rpc('is_active_user')).data).toBe(false);
+
+      // Generate a real Auth invitation in the disposable project, without email delivery.
+      const invitation = await admin.auth.admin.generateLink({
+        type: 'invite', email: account('invite').email,
+        options: { data: { org_id: nfi, account_type: 'panelist', invited_by: reviewerId } },
+      });
+      expect(invitation.error).toBeNull();
+      const invitedId = invitation.data.user!.id;
+      created.push(invitedId);
+      expect((await reviewer.from('profiles').select('role,status').eq('id', invitedId).single()).data)
+        .toEqual({ role: 'panelist', status: 'active' });
     } finally {
       for (const id of created.reverse()) await admin.auth.admin.deleteUser(id);
     }
