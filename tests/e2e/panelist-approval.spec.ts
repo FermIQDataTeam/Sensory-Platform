@@ -5,6 +5,13 @@ test('panelist signup stays pending until the admin reviews it', async ({ page }
   const application = { id: '22222222-2222-4222-8222-222222222222', name: 'Test Taster', email: 'panel@example.invalid' };
   const admin = { id: '33333333-3333-4333-8333-333333333333', name: 'Test Reviewer', email: 'review@example.invalid' };
   const org = { id: '11111111-1111-1111-1111-111111111111', slug: 'nfi', status: 'active' };
+  let profileComplete = false;
+  const sample = {
+    id: '44444444-4444-4444-8444-444444444444', name: 'Synthetic test product', category: 'Test',
+    status: 'active', survey_sections: ['hedonic'], blinded: true, blind_code: '739',
+    assigned_panelist_ids: [application.id], created_at: new Date().toISOString(),
+  };
+  const submissions: { user_id: string; product_id: string; hedonic_scores: Record<string, number> }[] = [];
   let approved = false;
   let reviewing = false;
   const errors: string[] = [];
@@ -20,6 +27,13 @@ test('panelist signup stays pending until the admin reviews it', async ({ page }
   await page.route('**/rest/v1/**', route => {
     const req = route.request();
     const url = new URL(req.url());
+    if (url.pathname.endsWith('/products')) {
+      return route.fulfill({ json: profileComplete && !reviewing ? [sample] : [] });
+    }
+    if (url.pathname.endsWith('/responses')) {
+      if (req.method() === 'POST') submissions.push(...req.postDataJSON());
+      return route.fulfill({ json: submissions });
+    }
     if (url.pathname.endsWith('/profiles')) {
       if (req.method() === 'PATCH') {
         expect(reviewing).toBe(true);
@@ -36,6 +50,9 @@ test('panelist signup stays pending until the admin reviews it', async ({ page }
       return route.fulfill({ json: {
         ...(reviewing ? admin : application), role: reviewing ? 'admin' : 'panelist',
         status: reviewing || approved ? 'active' : 'pending', org_id: org.id,
+        ...(profileComplete ? {
+          consent_accepted_at: sample.created_at, eligibility_completed_at: sample.created_at, profile_completed_at: sample.created_at,
+        } : {}),
         organization: reviewing || approved ? org : null,
       } });
     }
@@ -70,5 +87,25 @@ test('panelist signup stays pending until the admin reviews it', async ({ page }
   await expect(page).toHaveURL(/\/panelist\/profile$/);
   await expect(page.getByRole('heading', { name: 'Account details' })).toBeVisible();
   await expect(page.getByLabel('Create password')).toHaveCount(0);
+  // Simulate the separate consent, eligibility and assignment steps. Never
+  // manufacture participant declarations or responses on a shared service.
+  profileComplete = true;
+  await page.goto('/panelist');
+  await expect(page.getByText(/739/).first()).toBeVisible();
+  await expect(page.getByText(sample.name)).toHaveCount(0);
+  await page.getByRole('link', { name: 'Start this task' }).click();
+  await page.getByRole('button', { name: 'Start Questionnaire' }).click();
+  await page.getByRole('button', { name: 'Begin Evaluation' }).click();
+  const scores = page.getByRole('slider');
+  await expect(scores.first()).toBeVisible();
+  for (const slider of await scores.all()) await slider.press('End');
+  await page.getByRole('button', { name: 'Next' }).click();
+  await page.getByRole('button', { name: 'Submit Questionnaire' }).click();
+  await expect(page.getByText('Response submitted', { exact: true })).toBeVisible();
+  expect(submissions).toHaveLength(1);
+  expect(submissions[0]).toMatchObject({ user_id: application.id, product_id: sample.id });
+  const values = Object.values(submissions[0].hedonic_scores);
+  expect(values.length).toBeGreaterThan(0);
+  expect(values.every(score => score === 9)).toBe(true);
   expect(errors).toEqual([]);
 });

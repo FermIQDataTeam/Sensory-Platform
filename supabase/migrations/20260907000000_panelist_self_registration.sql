@@ -80,6 +80,13 @@ CREATE OR REPLACE FUNCTION private.guard_panelist_application()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
 AS $$
 BEGIN
+  -- Auth may mark a direct invitation in a second write during creation.
+  -- Only accept the server-owned timestamp, never client invitation metadata.
+  IF NEW.status = 'active' AND NEW.role = 'panelist'
+    AND NEW.id = OLD.id AND NEW.org_id = OLD.org_id
+    AND EXISTS (SELECT 1 FROM auth.users u WHERE u.id = OLD.id AND u.invited_at IS NOT NULL) THEN
+    RETURN NEW;
+  END IF;
   IF public.is_admin() IS NOT TRUE
     OR public.current_org_id() IS DISTINCT FROM OLD.org_id
     OR NEW.org_id IS DISTINCT FROM OLD.org_id OR NEW.id IS DISTINCT FROM OLD.id
@@ -95,6 +102,24 @@ REVOKE ALL ON FUNCTION private.guard_panelist_application() FROM PUBLIC;
 CREATE TRIGGER trg_guard_panelist_application BEFORE UPDATE ON public.profiles
 FOR EACH ROW WHEN (OLD.status = 'pending')
 EXECUTE FUNCTION private.guard_panelist_application();
+
+-- Supabase sets invited_at after inserting the Auth user. A genuine
+-- administrator invitation already represents approval of that application.
+CREATE OR REPLACE FUNCTION private.activate_invited_panelist()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
+AS $$
+BEGIN
+  UPDATE public.profiles SET status = 'active'
+  WHERE id = NEW.id AND role = 'panelist' AND status = 'pending'
+    AND org_id = (SELECT id FROM public.organizations WHERE slug = 'nfi');
+  RETURN NEW;
+END;
+$$;
+REVOKE ALL ON FUNCTION private.activate_invited_panelist() FROM PUBLIC;
+
+CREATE TRIGGER trg_activate_invited_panelist AFTER UPDATE OF invited_at ON auth.users
+FOR EACH ROW WHEN (OLD.invited_at IS NULL AND NEW.invited_at IS NOT NULL)
+EXECUTE FUNCTION private.activate_invited_panelist();
 
 CREATE OR REPLACE FUNCTION public.custom_access_token_hook(event jsonb)
 RETURNS jsonb

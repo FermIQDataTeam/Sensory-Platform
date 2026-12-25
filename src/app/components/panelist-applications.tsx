@@ -5,9 +5,12 @@ import { Button } from './ui/button';
 
 export function PanelistApplications() {
   const { user } = useAuth();
-  const applications = usePanelistApplications();
+  const enabled = user?.role === 'admin' && user.orgSlug === 'nfi';
+  const applications = usePanelistApplications(enabled);
   const review = useReviewPanelistApplication();
   const [message, setMessage] = useState('');
+
+  if (!enabled) return null;
 
   function decide(id: string, name: string, approve: boolean) {
     if (!user || review.isPending) return;
@@ -25,6 +28,12 @@ export function PanelistApplications() {
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-base font-semibold">Pending applications {applications.data && `(${applications.data.length})`}</h2>
         <Button variant="outline" size="sm" disabled={applications.isFetching} onClick={() => void applications.refetch()}>Refresh</Button>
+      </div>
+      <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+        <label htmlFor="panelist-signup-url" className="text-slate-600">Share this signup link</label>
+        <input id="panelist-signup-url" readOnly value={new URL('/?signup=panelist', window.location.origin).href}
+          className="min-w-0 flex-auto rounded-md border border-slate-200 bg-slate-50 px-3 py-2"
+          onFocus={event => event.currentTarget.select()} />
       </div>
       {applications.isLoading && <p role="status">Checking for applications…</p>}
       {applications.isError && <p role="alert">Could not load applications. Try refreshing.</p>}

@@ -104,7 +104,13 @@ export function SignupPage({ panelist = false, onBack, branding }: Props) {
       return;
     }
 
-    if (!panelist && data.user && data.session) {
+    if (panelist && data.session) {
+      // With automatic confirmation AuthProvider signs out the pending session
+      // and shows its review notice on the sign-in screen.
+      onBack();
+      return;
+    }
+    if (data.user && data.session) {
       const { error: profileError } = await supabase
         .from('profiles')
         .update({

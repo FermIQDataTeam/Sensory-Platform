@@ -166,4 +166,8 @@ test('a panelist can apply with a personal email without a kit or company domain
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.getByRole('button', { name: 'Sign In' }).click();
   await expect(page.getByLabel('Email address')).toBeVisible();
+  await page.goto('/?signup=panelist');
+  await expect(submit).toBeVisible();
+  await page.getByRole('button', { name: 'Back to sign in' }).click();
+  await expect(page).not.toHaveURL(/signup=panelist/);
 });

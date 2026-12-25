@@ -292,8 +292,8 @@ export function usePanelists(enabled = true) {
   return useQuery({ queryKey: queryKeys.panelists, queryFn: fetchPanelists, enabled })
 }
 
-export function usePanelistApplications() {
-  return useQuery({ queryKey: queryKeys.panelistApplications, queryFn: fetchPanelistApplications })
+export function usePanelistApplications(enabled: boolean) {
+  return useQuery({ queryKey: queryKeys.panelistApplications, queryFn: fetchPanelistApplications, enabled })
 }
 
 export function useReviewPanelistApplication() {
