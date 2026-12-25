@@ -1,7 +1,7 @@
 import { supabase } from '../supabase';
 import { asJson, dbError, fromJson } from './shared';
 import { createConceptImageSignedUrl } from './concepts';
-import type { Database, Json } from './database.types';
+import type { Database } from './database.types';
 
 type DraftRow = Database['public']['Tables']['concept_workspace_drafts']['Row'];
 
@@ -83,7 +83,7 @@ export async function saveConceptWorkspaceDraft<TPayload extends object>(input: 
       formulation_version_id: input.formulationVersionId ?? null,
       created_by: input.createdBy,
       current_step: input.currentStep,
-      draft_payload: asJson(input.payload) as Json,
+      draft_payload: asJson(input.payload),
     }, { onConflict: 'org_id,project_id,decision_record_id' })
     .select()
     .single();
