@@ -21,7 +21,19 @@ function AppContent() {
     refetch: refetchWorkspaceConfig,
   } = usePublicWorkspaceConfig();
   const tenantSlug = getTenantSlug();
-  const [showSignup, setShowSignup] = useState(false);
+  const allowPanelistSignup = !tenantSlug || tenantSlug === 'nfi';
+  const [signup, setSignup] = useState<'company' | 'panelist' | null>(() =>
+    allowPanelistSignup && window.location.pathname === '/' && new URLSearchParams(window.location.search).get('signup') === 'panelist'
+      ? 'panelist' : null,
+  );
+  function closeSignup() {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get('signup') === 'panelist') {
+      url.searchParams.delete('signup');
+      window.history.replaceState(window.history.state, '', url);
+    }
+    setSignup(null);
+  }
   const isPublicLegalRoute = ['/privacy', '/terms', '/panelist-consent'].includes(window.location.pathname);
   const isPublicKitRoute = window.location.pathname === '/join' || window.location.pathname.startsWith('/join/');
   const allowSelfSignup = workspaceConfig?.allowSelfSignup ?? false;
@@ -57,12 +69,13 @@ function AppContent() {
   }
 
   if (!isAuthenticated) {
-    if (showSignup && allowSelfSignup) {
-      return <SignupPage onBack={() => setShowSignup(false)} branding={publicBranding} />;
+    if (signup && (signup === 'panelist' ? allowPanelistSignup : allowSelfSignup)) {
+      return <SignupPage panelist={signup === 'panelist'} onBack={closeSignup} branding={publicBranding} />;
     }
     return (
       <LoginPage
-        onSignup={allowSelfSignup ? () => setShowSignup(true) : undefined}
+        onPanelistSignup={allowPanelistSignup ? () => setSignup('panelist') : undefined}
+        onSignup={allowSelfSignup ? () => setSignup('company') : undefined}
         branding={publicBranding}
       />
     );

@@ -21,6 +21,13 @@ describe('panelist account workflow', () => {
     mocks.invoke.mockReset();
   });
 
+  it('excludes applications from the panelist directory until approved', async () => {
+    mocks.rpc.mockResolvedValue({ data: [
+      { id: 'new', status: 'pending' }, { id: 'member', status: 'active' },
+    ], error: null });
+    expect((await fetchPanelists()).map(person => person.id)).toEqual(['member']);
+  });
+
   it('formats a complete shipping address without blank lines', () => {
     expect(panelistShippingAddress({
       addressLine1: '12 Market Street',

@@ -56,6 +56,7 @@ export function PanelistProfileSetupPage() {
   const navigate = useNavigate();
   const { user, refreshProfile } = useAuth();
   const isProfileUpdate = Boolean(user?.profileCompletedAt);
+  const needsPassword = !isProfileUpdate && !user?.createdPasswordAtSignup;
   const ownProfile = useOwnPanelistProfileSetup(isProfileUpdate);
   const [restoredDraft] = useState(() => {
     if (!user?.id || isProfileUpdate || typeof window === 'undefined') return null;
@@ -168,7 +169,7 @@ export function PanelistProfileSetupPage() {
   const validateStep = (targetStep: number) => {
     if (targetStep === 0) {
       if (name.trim().length < 2) return 'Enter your full name.';
-      if (!isProfileUpdate) {
+      if (needsPassword) {
         const message = passwordError(password);
         if (message) return message;
         if (password !== confirmPassword) return 'The two passwords do not match.';
@@ -227,7 +228,7 @@ export function PanelistProfileSetupPage() {
     submitting.current = true;
     setBusy(true);
     try {
-      if (!isProfileUpdate) {
+      if (needsPassword) {
         const { error: passwordUpdateError } = await supabase.auth.updateUser({ password });
         // The password can already have been saved by an earlier submission
         // whose profile RPC failed, or by a near-simultaneous double submit.
@@ -282,7 +283,7 @@ export function PanelistProfileSetupPage() {
         <p className="mt-2 text-sm leading-6 text-slate-600">Complete your research and safety profile before joining any study. We use it to exclude unsuitable samples automatically and understand results across consumer groups.</p>
       </header>
 
-      {restoredDraft && <Alert className="mb-5 max-w-3xl border-emerald-200 bg-emerald-50 text-emerald-950"><CheckCircle2 className="size-4" /><AlertDescription>Your saved answers have been restored. For security, re-enter your password before finishing.</AlertDescription></Alert>}
+      {restoredDraft && <Alert className="mb-5 max-w-3xl border-emerald-200 bg-emerald-50 text-emerald-950"><CheckCircle2 className="size-4" /><AlertDescription>Your saved answers have been restored.{needsPassword && ' For security, re-enter your password before finishing.'}</AlertDescription></Alert>}
 
       <nav aria-label="Profile setup progress" className="mb-5 overflow-x-auto pb-1">
         <ol className="grid min-w-[620px] grid-cols-5 border-b border-slate-200">
@@ -298,11 +299,11 @@ export function PanelistProfileSetupPage() {
       <form onSubmit={handleSubmit} className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
         <div className="p-5 sm:p-8">
           {step === 0 && <section aria-labelledby="account-heading" className="space-y-6">
-            <div><p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Step 1 of 5</p><h2 id="account-heading" className="mt-1 text-xl font-bold text-slate-950">Account details</h2><p className="mt-1 text-sm leading-6 text-slate-600">{isProfileUpdate ? 'Confirm your account details before updating the rest of your panelist profile.' : 'Your invite is tied to this email. Create the password you will use when returning to studies. Your other answers are saved in this browser tab as you go; your password is never saved.'}</p></div>
+            <div><p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Step 1 of 5</p><h2 id="account-heading" className="mt-1 text-xl font-bold text-slate-950">Account details</h2><p className="mt-1 text-sm leading-6 text-slate-600">{!needsPassword ? 'Confirm your account details before completing the rest of your panelist profile.' : 'Your invite is tied to this email. Create the password you will use when returning to studies. Your other answers are saved in this browser tab as you go; your password is never saved.'}</p></div>
             <div className="grid max-w-2xl gap-4 sm:grid-cols-2">
               <div className="space-y-1.5 sm:col-span-2"><Label htmlFor="profile-email">Invited email</Label><Input id="profile-email" value={user?.email ?? ''} disabled className="bg-slate-50" /></div>
               <div className="space-y-1.5 sm:col-span-2"><Label htmlFor="profile-name">Full name</Label><Input id="profile-name" value={name} onChange={event => setName(event.target.value)} autoComplete="name" required /></div>
-              {!isProfileUpdate && <><div className="space-y-1.5"><Label htmlFor="profile-password">Create password</Label><Input id="profile-password" type="password" value={password} onChange={event => setPassword(event.target.value)} autoComplete="new-password" required minLength={8} /></div><div className="space-y-1.5"><Label htmlFor="profile-confirm-password">Confirm password</Label><Input id="profile-confirm-password" type="password" value={confirmPassword} onChange={event => setConfirmPassword(event.target.value)} autoComplete="new-password" required minLength={8} /></div></>}
+              {needsPassword && <><div className="space-y-1.5"><Label htmlFor="profile-password">Create password</Label><Input id="profile-password" type="password" value={password} onChange={event => setPassword(event.target.value)} autoComplete="new-password" required minLength={8} /></div><div className="space-y-1.5"><Label htmlFor="profile-confirm-password">Confirm password</Label><Input id="profile-confirm-password" type="password" value={confirmPassword} onChange={event => setConfirmPassword(event.target.value)} autoComplete="new-password" required minLength={8} /></div></>}
             </div>
           </section>}
 

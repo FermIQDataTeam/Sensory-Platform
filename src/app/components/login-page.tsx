@@ -18,6 +18,7 @@ export interface LoginBranding {
 }
 
 interface Props {
+  onPanelistSignup?: () => void;
   onSignup?: () => void;
   branding?: LoginBranding;
 }
@@ -68,7 +69,7 @@ function mapLoginError(msg: string): string {
 // VITE_ENABLE_GOOGLE_SIGNIN unset; set it to 'true' to ship the button.
 const googleSignInEnabled = import.meta.env.VITE_ENABLE_GOOGLE_SIGNIN === 'true';
 
-export function LoginPage({ onSignup, branding }: Props) {
+export function LoginPage({ onPanelistSignup, onSignup, branding }: Props) {
   const tenantSlug = getTenantSlug();
   const brandIdentity = resolveWorkspaceBrandIdentity({
     ...branding,
@@ -367,7 +368,11 @@ export function LoginPage({ onSignup, branding }: Props) {
               )}
 
               <div className="mt-7 border-t border-slate-200/70 pt-6 text-center">
-                <p className="text-sm font-semibold text-slate-900">Joining a tasting panel?</p>
+                {onPanelistSignup ? (
+                  <Button type="button" variant="outline" onClick={onPanelistSignup} className="h-11 w-full">
+                    Sign up as a panelist
+                  </Button>
+                ) : <p className="text-sm font-semibold text-slate-900">Joining a tasting panel?</p>}
                 <p className="mt-1 text-sm leading-6 text-slate-600">Open your email invitation or <a href="/join" className="tenant-auth-link font-semibold underline underline-offset-2">enter your box code</a>.</p>
                 {onSignup && (
                   <button type="button" onClick={onSignup} className="tenant-auth-link mt-3 text-sm font-semibold underline underline-offset-2">

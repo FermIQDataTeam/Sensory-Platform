@@ -55,11 +55,32 @@ export function panelistShippingAddress(panelist: Pick<PanelistInfo, 'addressLin
   ].filter(Boolean).join('\n');
 }
 
+export async function fetchPanelistApplications() {
+  const { data, error } = await supabase.from('profiles')
+    .select('id, name, email, created_at')
+    .eq('role', 'panelist').eq('status', 'pending').order('created_at');
+  if (error) throw dbError(error);
+  return data ?? [];
+}
+
+export async function reviewPanelistApplication(input: { id: string; approve: boolean; actorId: string }) {
+  const status = input.approve ? 'active' : 'archived';
+  const { data, error } = await supabase.from('profiles').update({ status })
+    .eq('id', input.id).eq('role', 'panelist').eq('status', 'pending')
+    .select('id').maybeSingle();
+  if (error) throw dbError(error);
+  if (!data) throw new Error('That application is no longer pending. Refresh the list to see the latest requests.');
+  await insertAuditEvent({
+    actorId: input.actorId, eventType: 'panelist_application_reviewed',
+    entityType: 'profiles', entityId: input.id, metadata: { status },
+  });
+}
+
 export async function fetchPanelists(): Promise<PanelistInfo[]> {
   const { data, error } = await supabase.rpc('list_panelist_directory');
   if (error) throw dbError(error);
 
-  return (data ?? []).map(row => ({
+  return (data ?? []).filter(row => row.status !== 'pending').map(row => ({
     id: row.id,
     name: row.name ?? 'Unknown',
     email: row.email ?? null,
@@ -284,7 +305,7 @@ export interface PanelistReliability {
 
 export async function fetchPanelistReliability(): Promise<PanelistReliability[]> {
   const [{ data: profiles }, { data: responses }] = await Promise.all([
-    supabase.from('profiles').select('id, name, panelist_id').eq('role', 'panelist'),
+    supabase.from('profiles').select('id, name, panelist_id').eq('role', 'panelist').neq('status', 'pending'),
     supabase.from('responses').select('user_id, product_id, hedonic_scores'),
   ]);
 
