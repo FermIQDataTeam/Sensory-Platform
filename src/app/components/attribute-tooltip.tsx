@@ -1,32 +1,49 @@
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from './ui/tooltip';
+import { useState } from 'react';
+import { CircleHelp, X } from 'lucide-react';
+import { Close } from '@radix-ui/react-popover';
+import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 
 interface AttributeTooltipProps {
   term: string;
   definition: string;
+  htmlFor: string;
 }
 
-export function AttributeTooltip({ term, definition }: AttributeTooltipProps) {
+export function AttributeTooltip({ term, definition, htmlFor }: AttributeTooltipProps) {
+  const [open, setOpen] = useState(false);
   return (
-    <TooltipProvider delayDuration={150}>
-      <Tooltip>
-        <TooltipTrigger asChild>
+    <>
+      <label htmlFor={htmlFor} className="sr-only">{term}</label>
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
           <button
             type="button"
-            aria-label={`${term}: ${definition}`}
-            className="inline-flex cursor-help appearance-none items-center gap-0.5 border-x-0 border-b border-t-0 border-dotted border-slate-400 bg-transparent p-0 text-inherit transition-colors hover:border-blue-500 hover:text-blue-700 focus-visible:rounded-sm focus-visible:border-blue-600 focus-visible:text-blue-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600/25"
+            aria-label={`Definition of ${term}`}
+            title={definition}
+            className="inline-flex min-h-9 min-w-0 items-center gap-1.5 rounded-sm text-left text-sm font-semibold capitalize underline decoration-dotted underline-offset-4 hover:text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2"
           >
-            {term}
+            <span className="[overflow-wrap:anywhere]">{term}</span>
+            <CircleHelp className="size-4 shrink-0" aria-hidden />
           </button>
-        </TooltipTrigger>
-        <TooltipContent side="top" className="max-w-xs">
-          <p className="text-sm">{definition}</p>
-        </TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
+        </PopoverTrigger>
+        <PopoverContent
+          side="top"
+          collisionPadding={12}
+          aria-label={`Definition of ${term}`}
+          className="max-w-[calc(100vw-1.5rem)]"
+          onKeyDown={event => {
+            if (event.key === 'Escape') setOpen(false);
+          }}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <strong className="capitalize [overflow-wrap:anywhere]">{term}</strong>
+            <Close aria-label="Close definition" className="grid size-9 shrink-0 place-items-center rounded-md hover:bg-slate-100">
+              <X className="size-4" />
+            </Close>
+          </div>
+          <p className="mt-1 text-sm leading-6">{definition}</p>
+        </PopoverContent>
+      </Popover>
+    </>
   );
 }

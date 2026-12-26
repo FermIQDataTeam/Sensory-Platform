@@ -204,7 +204,7 @@ function ActiveProjects({ onNewProject }: { onNewProject: () => void }) {
       ) : visible.length > 8 ? (
         <ProjectTable entries={visible} onOpen={open} onDeleteRequest={requestDelete} />
       ) : (
-        <div className="grid grid-cols-1 items-stretch gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 items-stretch gap-4 xl:grid-cols-2">
           {visible.map(entry => (
             <ProjectCard
               key={entry.batch.id}

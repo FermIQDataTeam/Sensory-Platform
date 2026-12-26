@@ -100,10 +100,10 @@ export function PanelistDashboard() {
                 <div className="flex items-start gap-3">
                   <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-slate-900 text-sm font-bold text-white">{index + 1}</span>
                   <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2"><h3 className="font-bold text-slate-950">{summary.label}</h3>{product.blinded && <Badge variant="outline" className="border-slate-300 text-xs text-slate-700">Coded</Badge>}</div>
-                    <p className="mt-1 text-sm font-semibold text-slate-700">{serving?.position ? 'Sample ' + serving.position + ' of ' + serving.codes.length + ' · Find ' + serving.codes[serving.position - 1]
+                    <div className="flex flex-wrap items-center gap-2"><h3 className="sample-code font-bold text-slate-950">{summary.label}</h3>{product.blinded && <Badge variant="outline" className="border-slate-300 text-xs text-slate-700">Coded</Badge>}</div>
+                    <p className="sample-code mt-1 text-sm font-semibold text-slate-700">{serving?.position ? 'Sample ' + serving.position + ' of ' + serving.codes.length + ' · Find ' + serving.codes[serving.position - 1]
                       : samples?.length ? 'Score in order · ' + samples.map(s => s.code).join(' → ') : 'Find: ' + summary.sampleCue}</p>
-                    <p className="mt-1 text-xs leading-5 text-slate-500">{summary.taskType} · {summary.estimate}{product.isMultiSample && product.samples?.length ? ' · Keep all coded servings together' : ''}</p>
+                    <p className="mt-1 text-sm leading-5 text-slate-600">{summary.taskType} · {summary.estimate}{product.isMultiSample && product.samples?.length ? ' · Keep all coded servings together' : ''}</p>
                   </div>
                 </div>
                 {blocked ? <p className="mt-3 rounded-md bg-slate-50 p-3 text-sm text-slate-600">{blocked}</p> :
@@ -203,7 +203,7 @@ export function PanelistDashboard() {
                           </div>
                           <div className="flex-1">
                             <div className="flex items-center gap-2">
-                              <CardTitle className="text-lg">{displayName}</CardTitle>
+                              <CardTitle className="sample-code text-lg">{displayName}</CardTitle>
                               {product.blinded && <Badge variant="outline" className="border-slate-200 text-slate-700 text-xs">Blinded</Badge>}
                             </div>
                             <p className="text-xs text-slate-700">{categoryLabel}</p>

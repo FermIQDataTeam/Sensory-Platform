@@ -85,7 +85,7 @@ export function ProjectCard({ projectId, realProjectId, status, projectPath, onO
   return (
     <Card className="border-slate-200 bg-white transition-colors hover:border-slate-200">
       <CardContent className="space-y-5 p-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
           <div className="min-w-0 space-y-1">
             {editing ? (
               <div className="flex max-w-md items-center gap-2">
@@ -112,7 +112,7 @@ export function ProjectCard({ projectId, realProjectId, status, projectPath, onO
                 <button
                   type="button"
                   onDoubleClick={startEditing}
-                  className="min-w-0 truncate text-left text-xl font-semibold text-slate-900 decoration-slate-300 underline-offset-4 hover:underline"
+                  className="min-w-0 [overflow-wrap:anywhere] text-left text-xl font-semibold text-slate-900 decoration-slate-300 underline-offset-4 hover:underline"
                   title="Double-click to rename"
                 >
                   {status.projectName}
@@ -160,7 +160,7 @@ export function ProjectCard({ projectId, realProjectId, status, projectPath, onO
         </div>
 
         <section className="border-y border-slate-200 py-4" aria-label="Project progress">
-          <div className="mb-4 flex items-center justify-between gap-3">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div>
               <p className="text-sm font-semibold text-slate-900">Project path</p>
               <p className="mt-0.5 text-xs text-slate-500">From evidence intake to a confirmed decision.</p>

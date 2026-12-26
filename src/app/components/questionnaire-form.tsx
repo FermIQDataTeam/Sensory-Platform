@@ -3,7 +3,6 @@ import { useParams, useNavigate } from 'react-router';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Button } from './ui/button';
 import { Checkbox } from './ui/checkbox';
-import { Label } from './ui/label';
 import { Progress } from './ui/progress';
 import { useAuth } from '../contexts/auth-context';
 import { SURVEY_EMOTIONS, getDefaultCataAttributes, type Product } from '../data/survey-domain';
@@ -25,7 +24,7 @@ import { answeredNinePointValues } from '../lib/sensory-scales';
 
 function sliderFill(value: number, min: number, max: number, color: string): React.CSSProperties {
   const pct = max > min ? ((value - min) / (max - min)) * 100 : 0;
-  return { background: `linear-gradient(to right, ${color} 0%, ${color} ${pct}%, #e2e8f0 ${pct}%, #e2e8f0 100%)` };
+  return { backgroundImage: `linear-gradient(to right, ${color} 0%, ${color} ${pct}%, #e2e8f0 ${pct}%, #e2e8f0 100%)` };
 }
 
 const SLIDER_MIN = 1;
@@ -35,7 +34,7 @@ const HEDONIC_ASPECTS = ['overall', 'appearance', 'aroma', 'flavor', 'texture'] 
 
 function optionalSliderFill(value: number | undefined, color: string): React.CSSProperties {
   return value === undefined
-    ? { background: '#e2e8f0' }
+    ? { backgroundColor: '#e2e8f0' }
     : sliderFill(value, SLIDER_MIN, SLIDER_MAX, color);
 }
 
@@ -298,8 +297,8 @@ export function QuestionnaireForm() {
       <div className="max-w-4xl mx-auto space-y-6">
         <Card className="border border-slate-200 bg-white">
           <CardHeader>
-            <CardTitle className="text-2xl">Before You Begin: {displayName}</CardTitle>
-            {serving.position && serving.codes && <p className="font-semibold">Sample {serving.position} of {serving.codes.length} · Find {serving.codes[serving.position - 1]}</p>}
+            <CardTitle className="sample-code text-2xl">Before You Begin: {displayName}</CardTitle>
+            {serving.position && serving.codes && <p className="sample-code font-semibold">Sample {serving.position} of {serving.codes.length} · Find {serving.codes[serving.position - 1]}</p>}
             <p className="text-slate-700 mt-1">A quick guide to the scales you'll use in this evaluation</p>
           </CardHeader>
           <CardContent className="space-y-6">
@@ -310,9 +309,9 @@ export function QuestionnaireForm() {
                 <p className="text-sm text-slate-700 mb-3">Check every attribute you can perceive in the sample. There are no right or wrong answers.</p>
                 <div className="flex gap-2 flex-wrap">
                   {['Creamy', 'Nutty', 'Salty'].map(a => (
-                    <span key={a} className="px-2 py-1 bg-white border border-slate-200 text-slate-700 rounded text-xs font-medium">{a}</span>
+                    <span key={a} className="px-2 py-1 bg-white border border-slate-200 text-slate-700 rounded text-sm font-medium">{a}</span>
                   ))}
-                  <span className="text-xs text-slate-500 self-center">etc.</span>
+                  <span className="text-sm text-slate-600 self-center">etc.</span>
                 </div>
               </div>}
               {(configuredSections.includes('intensity') || configuredSections.includes('hedonic')) && <div className="p-4 bg-slate-50 rounded-lg border border-slate-200">
@@ -320,15 +319,15 @@ export function QuestionnaireForm() {
                 <p className="text-sm text-slate-700 mb-3">Selected intensity and liking questions use a <strong>1–9 scale</strong>. Left end is lowest, right end is highest.</p>
                 <div className="space-y-2">
                   {configuredSections.includes('intensity') && <div>
-                    <div className="text-xs font-medium text-slate-500 mb-1">Intensity example (1–9):</div>
-                    <div className="flex justify-between text-xs text-slate-700">
+                    <div className="text-sm font-medium text-slate-500 mb-1">Intensity example (1–9):</div>
+                    <div className="flex justify-between text-sm text-slate-700">
                       <span>1 = Not present</span><span>9 = Extremely intense</span>
                     </div>
                     <div className="w-full bg-slate-200 rounded-full h-2 mt-1"><div className="bg-slate-700 h-2 rounded-full w-1/2" /></div>
                   </div>}
                   {configuredSections.includes('hedonic') && <div>
-                    <div className="text-xs font-medium text-slate-500 mb-1">Liking example (1–9):</div>
-                    <div className="flex justify-between text-xs text-slate-700">
+                    <div className="text-sm font-medium text-slate-500 mb-1">Liking example (1–9):</div>
+                    <div className="flex justify-between text-sm text-slate-700">
                       <span>1 = Dislike</span><span>9 = Like</span>
                     </div>
                     <div className="w-full bg-slate-200 rounded-full h-2 mt-1"><div className="bg-slate-700 h-2 rounded-full w-8/9" /></div>
@@ -338,18 +337,18 @@ export function QuestionnaireForm() {
               {configuredSections.includes('emotions') && <div className="p-4 bg-slate-50 rounded-lg border border-slate-200">
                 <div className="font-bold text-slate-900 mb-2">Emotions</div>
                 <p className="text-sm text-slate-700 mb-3">Rate how strongly you feel each emotion <em>right now</em>, after tasting.</p>
-                <div className="flex justify-between text-xs text-slate-700 mb-1">
+                <div className="flex justify-between text-sm text-slate-700 mb-1">
                   <span>1 = Not at all</span><span>9 = Very strongly</span>
                 </div>
-                <p className="text-xs text-slate-500 mt-2">Higher = you feel it more strongly. This applies to both positive and negative emotions.</p>
+                <p className="text-sm text-slate-600 mt-2">Higher = you feel it more strongly. This applies to both positive and negative emotions.</p>
               </div>}
             </div>
             <div className="p-4 bg-slate-50 rounded-lg border border-slate-200 text-sm text-slate-700">
-              <strong>Tip:</strong> Hover over any underlined term <span className="underline decoration-dotted cursor-help" title="Exactly — this is how definitions appear.">like this</span> to see its definition.
+              Tap or click an underlined term for its definition. Press Escape to close it.
             </div>
             <Button
               onClick={() => setShowIntro(false)}
-              className="w-full bg-slate-900 hover:bg-slate-800 text-lg py-6"
+              className="w-full text-base sm:text-lg py-6"
             >
               Begin Evaluation →
             </Button>
@@ -408,7 +407,7 @@ export function QuestionnaireForm() {
   const progressPercent = (currentStep / totalSteps) * 100;
 
   return (
-    <div className="max-w-4xl mx-auto space-y-4 px-3 pb-24 sm:px-0 sm:space-y-6">
+    <div className="max-w-4xl mx-auto space-y-4 pb-[env(safe-area-inset-bottom)] sm:space-y-6">
       {/* Header with Progress */}
       <Card className="border border-slate-200 bg-white">
         <CardHeader>
@@ -416,8 +415,8 @@ export function QuestionnaireForm() {
             <div>
               <CardTitle className="text-2xl">Product Evaluation</CardTitle>
               <div className="space-y-1 text-sm text-slate-700 mt-2">
-                {serving.position && serving.codes && <p className="font-semibold">Sample {serving.position} of {serving.codes.length} · {serving.codes[serving.position - 1]}</p>}
-                <p><strong>{product.blinded ? 'Sample' : 'Product'}:</strong> {displayName}</p>
+                {serving.position && serving.codes && <p className="sample-code font-semibold">Sample {serving.position} of {serving.codes.length} · {serving.codes[serving.position - 1]}</p>}
+                <p className="sample-code"><strong>{product.blinded ? 'Sample' : 'Product'}:</strong> {displayName}</p>
                 <p><strong>Your ID:</strong> {user?.panelistId}</p>
               </div>
             </div>
@@ -425,12 +424,12 @@ export function QuestionnaireForm() {
                 <div className="text-2xl font-bold text-slate-900 sm:text-3xl">
                 {currentStep}/{totalSteps}
               </div>
-              <div className="text-xs text-slate-700 mt-1">Steps</div>
+              <div className="text-sm text-slate-700 mt-1">Steps</div>
             </div>
           </div>
           <div className="space-y-2">
             <Progress value={progressPercent} className="h-2" />
-            <div className="text-xs text-slate-700 text-center">
+            <div className="text-sm text-slate-700 text-center">
               {currentSection === 'review' ? 'Review & Submit' : SURVEY_SECTION_LABELS[currentSection]}
             </div>
           </div>
@@ -460,7 +459,7 @@ export function QuestionnaireForm() {
                 setFormData({ selectedCata: [], intensityRatings: {}, hedonicScores: {}, emotions: {}, comments: '' });
                 setShowDraftBanner(false);
               }}
-              className="ml-4 text-xs text-amber-700 underline hover:text-amber-900 whitespace-nowrap"
+              className="ml-4 text-sm text-amber-700 underline hover:text-amber-900 whitespace-nowrap"
             >
               Clear draft
             </button>
@@ -474,7 +473,7 @@ export function QuestionnaireForm() {
           <CardHeader>
             <CardTitle>Step {questionnaireSteps.indexOf('cata') + 1}: Flavor & Aroma Attributes (CATA)</CardTitle>
             <p className="text-sm text-slate-700">
-              Select ALL attributes that you perceive in this sample. Hover over any attribute for its definition.
+              Select ALL attributes that you perceive in this sample. Tap or click an underlined term for its definition.
             </p>
           </CardHeader>
           <CardContent>
@@ -486,12 +485,11 @@ export function QuestionnaireForm() {
                     checked={formData.selectedCata.includes(attr)}
                     onCheckedChange={() => handleCataToggle(attr)}
                   />
-                  <Label htmlFor={`cata-${attr}`} className="text-sm cursor-pointer">
-                    <AttributeTooltip
-                      term={attr}
-                      definition={getCataDefinition(attr, product?.category)}
-                    />
-                  </Label>
+                  <AttributeTooltip
+                    htmlFor={`cata-${attr}`}
+                    term={attr}
+                    definition={getCataDefinition(attr, product?.category)}
+                  />
                 </div>
               ))}
             </div>
@@ -512,7 +510,7 @@ export function QuestionnaireForm() {
             <p className="text-sm text-slate-700">
               Rate how intense each attribute is. These are the attributes you selected in Step 1.
             </p>
-            <div className="mt-2 flex justify-between text-xs text-slate-500 bg-slate-50 rounded px-3 py-1.5">
+            <div className="mt-2 flex flex-wrap justify-between gap-2 text-sm text-slate-700 bg-slate-50 rounded px-3 py-1.5">
               <span>Scale: 1 = Not present</span><span>9 = Extremely intense</span>
             </div>
           </CardHeader>
@@ -527,13 +525,12 @@ export function QuestionnaireForm() {
                   const value = formData.intensityRatings[attr];
                   const controlId = `intensity-${attr.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}`;
                   return <div key={attr} className="space-y-2">
-                    <div className="flex items-center justify-between">
-                      <Label htmlFor={controlId}>
-                        <AttributeTooltip
-                          term={attr}
-                          definition={INTENSITY_DEFINITIONS[attr] || CATA_DEFINITIONS[attr] || 'Rate the intensity of this attribute'}
-                        />
-                      </Label>
+                    <div className="flex flex-wrap items-center justify-between gap-x-2">
+                      <AttributeTooltip
+                        htmlFor={controlId}
+                        term={attr}
+                        definition={INTENSITY_DEFINITIONS[attr] || CATA_DEFINITIONS[attr] || 'Rate the intensity of this attribute'}
+                      />
                       <span className="text-sm font-bold text-slate-900">
                         {value ?? 'Not answered'}
                       </span>
@@ -548,10 +545,10 @@ export function QuestionnaireForm() {
                       onChange={(e) => handleIntensityChange(attr, parseInt(e.target.value))}
                       style={optionalSliderFill(value, '#334155')}
                       aria-valuetext={value === undefined ? `${attr}: not answered` : `${attr}: ${value} out of 9`}
-                      className="w-full h-2 rounded-lg appearance-none cursor-pointer accent-slate-700"
+                      className="score-range w-full appearance-none cursor-pointer accent-slate-700"
                     />
                     <RangeScaleTicks min={SLIDER_MIN} max={SLIDER_MAX} label={attr} selected={value} onSelect={score => handleIntensityChange(attr, score)} />
-                    <div className="flex justify-between text-xs text-slate-500">
+                    <div className="score-labels">
                       <span>Not present</span>
                       <span>Moderate</span>
                       <span>Extremely intense</span>
@@ -572,7 +569,7 @@ export function QuestionnaireForm() {
             <p className="text-sm text-slate-700">
               Rate how much you like or dislike each aspect of the product.
             </p>
-            <div className="mt-2 flex justify-between text-xs text-slate-500 bg-slate-50 rounded px-3 py-1.5">
+            <div className="mt-2 flex flex-wrap justify-between gap-2 text-sm text-slate-700 bg-slate-50 rounded px-3 py-1.5">
               <span>Scale: 1 = Dislike extremely</span><span>9 = Like extremely</span>
             </div>
           </CardHeader>
@@ -582,13 +579,12 @@ export function QuestionnaireForm() {
                 const value = formData.hedonicScores[aspect];
                 const controlId = `hedonic-${aspect}`;
                 return <div key={aspect} className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <Label htmlFor={controlId} className="capitalize">
-                      <AttributeTooltip
-                        term={aspect.replace(/([A-Z])/g, ' $1').trim()}
-                        definition={HEDONIC_DEFINITIONS[aspect] || 'Rate your liking'}
-                      />
-                    </Label>
+                  <div className="flex flex-wrap items-center justify-between gap-x-2">
+                    <AttributeTooltip
+                      htmlFor={controlId}
+                      term={aspect.replace(/([A-Z])/g, ' $1').trim()}
+                      definition={HEDONIC_DEFINITIONS[aspect] || 'Rate your liking'}
+                    />
                     <span className="text-sm font-bold text-slate-900">{value === undefined ? 'Not answered' : `${value} / 9`}</span>
                   </div>
                   <input
@@ -601,10 +597,10 @@ export function QuestionnaireForm() {
                     onChange={(e) => handleHedonicChange(aspect, parseInt(e.target.value))}
                     style={optionalSliderFill(value, '#334155')}
                     aria-valuetext={value === undefined ? `${aspect}: not answered` : `${aspect}: ${value} out of 9`}
-                    className="w-full h-2 rounded-lg appearance-none cursor-pointer accent-slate-700"
+                    className="score-range w-full appearance-none cursor-pointer accent-slate-700"
                   />
                   <RangeScaleTicks min={SLIDER_MIN} max={SLIDER_MAX} label={aspect} selected={value} onSelect={score => handleHedonicChange(aspect, score)} />
-                  <div className="flex justify-between text-xs text-slate-500">
+                  <div className="score-labels">
                     <span>Dislike extremely</span>
                     <span>Neither</span>
                     <span>Like extremely</span>
@@ -624,10 +620,10 @@ export function QuestionnaireForm() {
             <p className="text-sm text-slate-700">
               Rate how strongly you feel each emotion <strong>right now</strong>, after tasting this product.
             </p>
-            <div className="mt-2 flex justify-between text-xs text-slate-500 bg-slate-50 rounded px-3 py-1.5">
+            <div className="mt-2 flex flex-wrap justify-between gap-2 text-sm text-slate-700 bg-slate-50 rounded px-3 py-1.5">
               <span>1 = Not at all</span><span>9 = Very strongly</span>
             </div>
-            <p className="text-xs text-amber-700 bg-amber-50 rounded px-3 py-1.5 mt-1">
+            <p className="text-sm text-amber-700 bg-amber-50 rounded px-3 py-1.5 mt-1">
               Higher numbers mean you feel that emotion more strongly — this applies to both positive and negative emotions.
             </p>
           </CardHeader>
@@ -641,14 +637,13 @@ export function QuestionnaireForm() {
                     const value = formData.emotions[emotion];
                     const controlId = `emotion-positive-${emotion.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}`;
                     return <div key={emotion} className="space-y-1">
-                      <div className="flex items-center justify-between">
-                        <Label htmlFor={controlId} className="text-sm">
-                          <AttributeTooltip
-                            term={emotion}
-                            definition={EMOTION_DEFINITIONS[emotion] || emotion}
-                          />
-                        </Label>
-                        <span className="text-xs font-bold text-emerald-600">
+                      <div className="flex flex-wrap items-center justify-between gap-x-2">
+                        <AttributeTooltip
+                          htmlFor={controlId}
+                          term={emotion}
+                          definition={EMOTION_DEFINITIONS[emotion] || emotion}
+                        />
+                        <span className="text-sm font-bold text-emerald-600">
                           {value ?? '—'}
                         </span>
                       </div>
@@ -662,7 +657,7 @@ export function QuestionnaireForm() {
                         onChange={(e) => handleEmotionChange(emotion, parseInt(e.target.value))}
                         style={optionalSliderFill(value, '#059669')}
                         aria-valuetext={value === undefined ? `${emotion}: not answered` : `${emotion}: ${value} out of 9`}
-                        className="w-full h-1.5 rounded-lg appearance-none cursor-pointer accent-emerald-600"
+                        className="score-range w-full appearance-none cursor-pointer accent-emerald-600"
                       />
                       <RangeScaleTicks min={SLIDER_MIN} max={SLIDER_MAX} label={emotion} selected={value} onSelect={score => handleEmotionChange(emotion, score)} />
                     </div>;
@@ -678,14 +673,13 @@ export function QuestionnaireForm() {
                     const value = formData.emotions[emotion];
                     const controlId = `emotion-negative-${emotion.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}`;
                     return <div key={emotion} className="space-y-1">
-                      <div className="flex items-center justify-between">
-                        <Label htmlFor={controlId} className="text-sm">
-                          <AttributeTooltip
-                            term={emotion}
-                            definition={EMOTION_DEFINITIONS[emotion] || emotion}
-                          />
-                        </Label>
-                        <span className="text-xs font-bold text-rose-600">
+                      <div className="flex flex-wrap items-center justify-between gap-x-2">
+                        <AttributeTooltip
+                          htmlFor={controlId}
+                          term={emotion}
+                          definition={EMOTION_DEFINITIONS[emotion] || emotion}
+                        />
+                        <span className="text-sm font-bold text-rose-600">
                           {value ?? '—'}
                         </span>
                       </div>
@@ -699,10 +693,10 @@ export function QuestionnaireForm() {
                         onChange={(e) => handleEmotionChange(emotion, parseInt(e.target.value))}
                         style={optionalSliderFill(value, '#e11d48')}
                         aria-valuetext={value === undefined ? `${emotion}: not answered` : `${emotion}: ${value} out of 9`}
-                        className="w-full h-1.5 rounded-lg appearance-none cursor-pointer accent-rose-600"
+                        className="score-range w-full appearance-none cursor-pointer accent-rose-600"
                       />
                       <RangeScaleTicks min={SLIDER_MIN} max={SLIDER_MAX} label={emotion} selected={value} onSelect={score => handleEmotionChange(emotion, score)} />
-                      <div className="flex justify-between text-xs text-slate-500">
+                      <div className="score-labels">
                         <span>Not at all</span><span>Very strongly</span>
                       </div>
                     </div>;
@@ -769,7 +763,7 @@ export function QuestionnaireForm() {
                     </span>
                   ))
                 ) : (
-                  <span className="text-sm text-slate-500 italic">No attributes selected</span>
+                  <span className="text-sm text-slate-600 italic">No attributes selected</span>
                 )}
               </div>
             </CardContent>
@@ -796,7 +790,7 @@ export function QuestionnaireForm() {
                     </span>
                   </div>
                 )) : (
-                  <span className="text-sm text-slate-500 italic sm:col-span-2">No attributes rated</span>
+                  <span className="text-sm text-slate-600 italic sm:col-span-2">No attributes rated</span>
                 )}
               </div>
             </CardContent>
@@ -841,22 +835,22 @@ export function QuestionnaireForm() {
             <CardContent>
               <div className="space-y-3">
                 <div>
-                  <p className="text-xs font-bold text-emerald-700 mb-2">Positive Emotions:</p>
+                  <p className="text-sm font-bold text-emerald-700 mb-2">Positive Emotions:</p>
                   <div className="flex flex-wrap gap-2">
                     {SURVEY_EMOTIONS.positive
                       .map(emotion => (
-                        <span key={emotion} className="px-2 py-1 bg-emerald-100 text-emerald-700 rounded text-xs">
+                        <span key={emotion} className="px-2 py-1 bg-emerald-100 text-emerald-700 rounded text-sm">
                           {emotion} ({formData.emotions[emotion] ?? 'not answered'})
                         </span>
                       ))}
                   </div>
                 </div>
                 <div>
-                  <p className="text-xs font-bold text-rose-700 mb-2">Negative Emotions:</p>
+                  <p className="text-sm font-bold text-rose-700 mb-2">Negative Emotions:</p>
                   <div className="flex flex-wrap gap-2">
                     {SURVEY_EMOTIONS.negative
                       .map(emotion => (
-                        <span key={emotion} className="px-2 py-1 bg-rose-100 text-rose-700 rounded text-xs">
+                        <span key={emotion} className="px-2 py-1 bg-rose-100 text-rose-700 rounded text-sm">
                           {emotion} ({formData.emotions[emotion] ?? 'not answered'})
                         </span>
                       ))}
@@ -873,7 +867,7 @@ export function QuestionnaireForm() {
                 <span className="w-8 h-8 rounded-full bg-slate-50 text-slate-700 flex items-center justify-center text-sm font-bold">{questionnaireSteps.indexOf('comments') + 1}</span>
                 Additional Comments <span className="text-sm font-normal text-slate-500">(optional)</span>
               </CardTitle>
-              <p className="text-sm text-slate-500">Anything else you'd like to share about this product? Explain your ratings or describe anything not captured above.</p>
+              <p className="text-sm text-slate-600">Anything else you'd like to share about this product? Explain your ratings or describe anything not captured above.</p>
             </CardHeader>
             <CardContent>
               <p className="whitespace-pre-wrap text-sm text-slate-700">{formData.comments || 'No additional comments.'}</p>
@@ -881,7 +875,7 @@ export function QuestionnaireForm() {
           </Card>}
 
           {/* Final Confirmation */}
-        <div className="sticky bottom-0 z-20 -mx-3 space-y-3 border-t border-slate-200 bg-white/95 p-3 shadow-[0_-8px_24px_rgba(15,23,42,0.08)] backdrop-blur sm:mx-0 sm:rounded-t-lg sm:border">
+        <div className="space-y-3 border-t border-slate-200 pt-4">
               <Alert className="border-amber-300 bg-amber-50">
                 <AlertCircle className="size-4" />
                 <AlertDescription>
@@ -897,7 +891,7 @@ export function QuestionnaireForm() {
               <Button
                 onClick={handleSubmit}
                 disabled={isSubmitting}
-                className="w-full bg-slate-900 hover:bg-slate-800 text-base py-6 sm:text-lg"
+                className="w-full text-sm py-6 sm:text-lg"
               >
                 <CheckCircle2 className="size-5 mr-2" />
                 {isSubmitting ? 'Saving your answers…' : alreadyCompleted ? 'Submit New Run' : 'Submit Questionnaire'}
@@ -907,7 +901,7 @@ export function QuestionnaireForm() {
       )}
 
       {/* Navigation Buttons */}
-      <div className={`sticky bottom-0 z-20 -mx-3 gap-3 border-t border-slate-200 bg-white/95 p-3 shadow-[0_-8px_24px_rgba(15,23,42,0.08)] backdrop-blur sm:mx-0 sm:rounded-t-lg sm:border ${currentStep === totalSteps ? 'hidden' : 'flex'}`}>
+      <div className={`gap-3 border-t border-slate-200 pt-4 ${currentStep === totalSteps ? 'hidden' : 'flex'}`}>
         <Button
           variant="outline"
           onClick={handleBack}
@@ -920,7 +914,7 @@ export function QuestionnaireForm() {
         {currentStep < totalSteps && (
           <Button
             onClick={handleNext}
-            className="flex-1 bg-slate-900 hover:bg-slate-800 py-6"
+            className="flex-1 py-6"
           >
             Next
             <ChevronRight className="size-4 ml-2" />

@@ -107,9 +107,9 @@ function ToggleRow({ title, detail, checked, onChange, disabled = false }: {
   const id = `setting-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
   return (
     <div className="flex items-center justify-between gap-4 rounded-lg border border-slate-200 p-4">
-      <Label htmlFor={id} className="min-w-0">
+      <Label htmlFor={id} className="block min-w-0 [overflow-wrap:anywhere]">
         <span className="block text-sm font-semibold text-slate-900">{title}</span>
-        <span className="text-xs leading-5 text-slate-500">{detail}</span>
+        <span className="mt-1 block text-xs leading-5 text-slate-600">{detail}</span>
       </Label>
       <Switch id={id} checked={checked} onCheckedChange={onChange} aria-label={title} disabled={disabled} />
     </div>
@@ -232,14 +232,11 @@ export function AdminSettings() {
           <p className="mt-1 max-w-2xl text-sm text-slate-500">
             Manage imports, studies, panelist access and workspace settings.
           </p>
-          <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-slate-500">
-            <span>{panelistStats.active} active panelists</span>
-            <span className="text-slate-300">/</span>
-            <span>{panelistStats.consented} consent records</span>
-            <span className="text-slate-300">/</span>
-            <span>{pendingAdminRequests.length} admin requests</span>
-            <span className="text-slate-300">/</span>
-            <span>{auditEvents.length} recent audit events</span>
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600">
+            <span>{panelistStats.active} active panelist{panelistStats.active === 1 ? '' : 's'}</span>
+            <span>{panelistStats.consented} consent record{panelistStats.consented === 1 ? '' : 's'}</span>
+            <span>{pendingAdminRequests.length} admin request{pendingAdminRequests.length === 1 ? '' : 's'}</span>
+            <span>{auditEvents.length} recent audit event{auditEvents.length === 1 ? '' : 's'}</span>
           </div>
         </div>
         <Button onClick={saveSettings} disabled={updateSettings.isPending} className="w-fit bg-slate-900 hover:bg-slate-700">
@@ -267,19 +264,19 @@ export function AdminSettings() {
           : 'study'}
         className="gap-4"
       >
-        <TabsList className="grid h-auto w-full grid-cols-2 gap-1 rounded-lg p-1 sm:inline-flex sm:w-fit sm:grid-cols-none">
-          <TabsTrigger className="h-10 justify-start sm:h-8 sm:justify-center" value="study"><ClipboardCheck className="size-4" />Study setup</TabsTrigger>
-          <TabsTrigger className="h-10 justify-start sm:h-8 sm:justify-center" value="access"><Users className="size-4" />Access</TabsTrigger>
-          <TabsTrigger className="h-10 justify-start sm:h-8 sm:justify-center" value="automation"><Database className="size-4" />Automation</TabsTrigger>
-          <TabsTrigger className="h-10 justify-start sm:h-8 sm:justify-center" value="decision"><Brain className="size-4" />Decision</TabsTrigger>
-          <TabsTrigger className="h-10 justify-start sm:h-8 sm:justify-center" value="branding"><Palette className="size-4" />Branding</TabsTrigger>
-          <TabsTrigger className="h-10 justify-start sm:h-8 sm:justify-center" value="audit"><Activity className="size-4" />Audit</TabsTrigger>
-          <TabsTrigger className="h-10 justify-start sm:h-8 sm:justify-center" value="operations"><HardDrive className="size-4" />Operations</TabsTrigger>
-          {isPlatformOperator && <TabsTrigger className="h-10 justify-start sm:h-8 sm:justify-center" value="clients"><Building2 className="size-4" />Clients</TabsTrigger>}
+        <TabsList className="grid h-auto w-full grid-cols-2 gap-1 rounded-lg p-1 sm:grid-cols-4 xl:flex xl:w-fit">
+          <TabsTrigger className="min-h-11 min-w-0 gap-1 px-1 text-xs sm:gap-2 sm:px-2 sm:text-sm" value="study"><ClipboardCheck className="size-4" />Study setup</TabsTrigger>
+          <TabsTrigger className="min-h-11 min-w-0 gap-1 px-1 text-xs sm:gap-2 sm:px-2 sm:text-sm" value="access"><Users className="size-4" />Access</TabsTrigger>
+          <TabsTrigger className="min-h-11 min-w-0 gap-1 px-1 text-xs sm:gap-2 sm:px-2 sm:text-sm" value="automation"><Database className="size-4" />Automation</TabsTrigger>
+          <TabsTrigger className="min-h-11 min-w-0 gap-1 px-1 text-xs sm:gap-2 sm:px-2 sm:text-sm" value="decision"><Brain className="size-4" />Decision</TabsTrigger>
+          <TabsTrigger className="min-h-11 min-w-0 gap-1 px-1 text-xs sm:gap-2 sm:px-2 sm:text-sm" value="branding"><Palette className="size-4" />Branding</TabsTrigger>
+          <TabsTrigger className="min-h-11 min-w-0 gap-1 px-1 text-xs sm:gap-2 sm:px-2 sm:text-sm" value="audit"><Activity className="size-4" />Audit</TabsTrigger>
+          <TabsTrigger className="min-h-11 min-w-0 gap-1 px-1 text-xs sm:gap-2 sm:px-2 sm:text-sm" value="operations"><HardDrive className="size-4" />Operations</TabsTrigger>
+          {isPlatformOperator && <TabsTrigger className="min-h-11 min-w-0 gap-1 px-1 text-xs sm:gap-2 sm:px-2 sm:text-sm" value="clients"><Building2 className="size-4" />Clients</TabsTrigger>}
         </TabsList>
 
         <TabsContent value="study">
-          <div className="grid gap-4 xl:grid-cols-[1.1fr_1fr]">
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1.1fr_1fr]">
             <Card className="border-slate-200 shadow-sm">
               <CardHeader><CardTitle className="text-lg">Workspace identity</CardTitle></CardHeader>
               <CardContent className="grid gap-4">
@@ -316,12 +313,12 @@ export function AdminSettings() {
         </TabsContent>
 
         <TabsContent value="access">
-          <div className="grid gap-4 xl:grid-cols-[0.9fr_1.4fr]">
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.4fr)]">
             <div className="space-y-4">
               <Card className="border-slate-200 shadow-sm">
                 <CardHeader><CardTitle className="text-lg">Panelist access rules</CardTitle></CardHeader>
                 <CardContent className="space-y-3">
-                  <ToggleRow title="Allow admin access requests" detail="Show the create-account option for recognized company email domains." checked={draft.allowSelfSignup} onChange={checked => updateDraft('allowSelfSignup', checked)} />
+                  <ToggleRow title="Allow admin access requests" detail="Let people with recognized company email domains request access for admin review." checked={draft.allowSelfSignup} onChange={checked => updateDraft('allowSelfSignup', checked)} />
                   <ToggleRow title="Require panelist consent" detail="Gate questionnaires until consent is accepted." checked={draft.requirePanelistConsent} onChange={checked => updateDraft('requirePanelistConsent', checked)} />
                   <ToggleRow title="Require panelist IDs" detail="Use internal panelist IDs as required roster metadata." checked={draft.requirePanelistId} onChange={checked => updateDraft('requirePanelistId', checked)} />
                   <ToggleRow title="Show panelist history" detail="Allow panelists to see their previously completed questionnaires." checked={draft.allowPanelistsViewHistory} onChange={checked => updateDraft('allowPanelistsViewHistory', checked)} />
@@ -342,7 +339,7 @@ export function AdminSettings() {
         </TabsContent>
 
         <TabsContent value="automation">
-          <div className="grid gap-4 xl:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
             <Card className="border-slate-200 shadow-sm">
               <CardHeader><CardTitle className="flex items-center gap-2 text-lg"><Database className="size-5 text-slate-500" />Import rules</CardTitle></CardHeader>
               <CardContent className="space-y-4">
@@ -546,8 +543,8 @@ function PanelistTable({ panelists, updating, onToggleStatus }: {
         <CardTitle className="flex items-center gap-2 text-lg"><Users className="size-5 text-slate-500" />Panelist roster</CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="overflow-x-auto">
-          <Table className="min-w-[680px]">
+        <div className="adaptive-table">
+          <Table aria-label="Panelist roster">
             <TableHeader>
               <TableRow>
                 <TableHead>Panelist</TableHead>
@@ -560,20 +557,20 @@ function PanelistTable({ panelists, updating, onToggleStatus }: {
             <TableBody>
               {panelists.map(panelist => (
                 <TableRow key={panelist.id}>
-                  <TableCell>
+                  <TableCell data-label="Panelist">
                     <div className="font-semibold text-slate-900">{panelist.name}</div>
                     <div className="text-xs text-slate-500">{panelist.email ?? panelist.panelistId ?? panelist.id}</div>
                   </TableCell>
-                  <TableCell><StatusBadge status={panelist.status} /></TableCell>
-                  <TableCell>
+                  <TableCell data-label="Status"><StatusBadge status={panelist.status} /></TableCell>
+                  <TableCell data-label="Consent">
                     {panelist.consentAcceptedAt ? (
                       <div className="flex items-center gap-2 text-sm text-emerald-700"><UserCheck className="size-4" />{new Date(panelist.consentAcceptedAt).toLocaleDateString()}</div>
                     ) : (
                       <span className="text-sm text-amber-700">Pending</span>
                     )}
                   </TableCell>
-                  <TableCell className="text-right font-semibold">{panelist.completedCount}</TableCell>
-                  <TableCell className="text-right">
+                  <TableCell data-label="Completed" className="text-right font-semibold">{panelist.completedCount}</TableCell>
+                  <TableCell data-label="Action" className="text-right">
                     <Button variant="outline" size="sm" onClick={() => onToggleStatus(panelist)} disabled={updating}>
                       {panelist.status === 'active' ? <UserX className="size-4" /> : <UserCheck className="size-4" />}
                       {panelist.status === 'active' ? 'Deactivate' : 'Activate'}

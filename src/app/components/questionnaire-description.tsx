@@ -59,8 +59,8 @@ export function QuestionnaireDescription() {
         <CardHeader>
           <CardTitle className="text-2xl">Questionnaire Information</CardTitle>
           <div className="space-y-1 text-sm text-slate-700">
-            <p><strong>{product.blinded ? 'Sample' : 'Product'}:</strong> {displayName}</p>
-            {serving.position && serving.codes && <p className="font-semibold">Sample {serving.position} of {serving.codes.length} · Match {serving.codes[serving.position - 1]} before tasting</p>}
+            <p className="sample-code"><strong>{product.blinded ? 'Sample' : 'Product'}:</strong> {displayName}</p>
+            {serving.position && serving.codes && <p className="sample-code font-semibold">Sample {serving.position} of {serving.codes.length} · Match {serving.codes[serving.position - 1]} before tasting</p>}
             <p><strong>Category:</strong> {categoryLabel}</p>
             <p><strong>Your Panelist ID:</strong> {user?.panelistId}</p>
           </div>
@@ -118,7 +118,7 @@ export function QuestionnaireDescription() {
           <div className="flex items-start gap-2">
             <CheckCircle2 className="size-5 text-emerald-600 flex-shrink-0 mt-0.5" />
             <p className="text-sm text-slate-700">
-              <strong>Hover over any attribute</strong> for its definition if you're unsure
+              <strong>Tap or click an underlined term</strong> to read its definition.
             </p>
           </div>
         </CardContent>
@@ -129,13 +129,13 @@ export function QuestionnaireDescription() {
         <Button
           variant="outline"
           onClick={() => navigate('/panelist')}
-          className="flex-1"
+          className="min-h-11 sm:flex-1"
         >
           Back to Dashboard
         </Button>
         <Button
           onClick={() => navigate(`/questionnaire/${productId}`)}
-          className="flex-1 bg-slate-900 hover:bg-slate-800"
+          className="min-h-11 sm:flex-1"
         >
           <ClipboardList className="size-4 mr-2" />
           Start Questionnaire

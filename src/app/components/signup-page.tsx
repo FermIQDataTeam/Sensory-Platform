@@ -6,7 +6,7 @@ import { Label } from './ui/label';
 import { supabase } from '../lib/supabase';
 import { AlertCircle, ArrowLeft, CheckCircle2 } from 'lucide-react';
 import { Alert, AlertDescription } from './ui/alert';
-import { CURRENT_CONSENT_VERSION, emailDomainHasWorkspace } from '../lib/database';
+import { emailDomainHasWorkspace } from '../lib/database';
 import type { LoginBranding } from './login-page';
 import { TenantOrNfiLogo } from './nfi-brand';
 import { brandThemeVariables } from '../lib/brand-theme';
@@ -59,7 +59,8 @@ export function SignupPage({ onBack, branding }: Props) {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-    if (!consentGiven) { setError('You must agree to the data processing terms to create an account.'); return; }
+    if (!name.trim()) { setError('Enter your full name.'); return; }
+    if (!consentGiven) { setError('You must agree to the data processing terms to request access.'); return; }
     const pwError = validatePassword(password);
     if (pwError) { setError(pwError); return; }
     setLoading(true);
@@ -67,7 +68,7 @@ export function SignupPage({ onBack, branding }: Props) {
     // Strict company-email policy: the email's domain must be registered to a
     // workspace, otherwise the account would be created org-less and unusable.
     try {
-      const domainRecognized = await emailDomainHasWorkspace(email);
+      const domainRecognized = await emailDomainHasWorkspace(email.trim());
       if (!domainRecognized) {
         setError("This email domain isn't linked to a company workspace. Use your company email address, or ask an existing admin for help.");
         setLoading(false);
@@ -79,17 +80,14 @@ export function SignupPage({ onBack, branding }: Props) {
       return;
     }
 
-    const consentAcceptedAt = new Date().toISOString();
-    const consentUserAgent = typeof navigator !== 'undefined' ? navigator.userAgent : null;
-    const { data, error: signUpError } = await supabase.auth.signUp({
-      email,
+    // Workspace access requests do not constitute consent to sensory research.
+    const { error: signUpError } = await supabase.auth.signUp({
+      email: email.trim(),
       password,
       options: {
         data: {
-          name,
-          consent_accepted_at: consentAcceptedAt,
-          consent_version: CURRENT_CONSENT_VERSION,
-          consent_user_agent: consentUserAgent,
+          name: name.trim(),
+          workspace_terms_accepted_at: new Date().toISOString(),
         },
       },
     });
@@ -98,23 +96,6 @@ export function SignupPage({ onBack, branding }: Props) {
       setError(mapSignupError(signUpError.message));
       setLoading(false);
       return;
-    }
-
-    if (data.user && data.session) {
-      const { error: profileError } = await supabase
-        .from('profiles')
-        .update({
-          name,
-          consent_accepted_at: consentAcceptedAt,
-          consent_version: CURRENT_CONSENT_VERSION,
-          consent_user_agent: consentUserAgent,
-        })
-        .eq('id', data.user.id);
-      if (profileError) {
-        setError('Account created but profile setup failed. Please contact the study administrator.');
-        setLoading(false);
-        return;
-      }
     }
 
     setSuccess(true);
@@ -153,8 +134,8 @@ export function SignupPage({ onBack, branding }: Props) {
               <ArrowLeft className="size-4" />
               Back to sign in
             </button>
-            <div className="flex items-center gap-4">
-              <div className="inline-flex min-h-12 min-w-12 items-center justify-center rounded-md bg-white px-2 ring-1 ring-[var(--brand-border)]">
+            <div className="flex flex-col items-start gap-3">
+              <div className="inline-flex shrink-0 items-center">
                 <TenantOrNfiLogo
                   logoUrl={brandIdentity.logoUrl}
                   organizationName={brandIdentity.organizationName}
@@ -164,8 +145,8 @@ export function SignupPage({ onBack, branding }: Props) {
                 />
               </div>
               <div>
-                <CardTitle className="text-2xl">Create Account</CardTitle>
-                <p className="text-sm text-slate-700">Request access to {branding?.workspaceName ?? 'your workspace'}</p>
+                <CardTitle className="text-2xl">Request workspace access</CardTitle>
+                <p className="text-sm text-slate-700">Use your company email. An administrator will review your request.</p>
               </div>
             </div>
           </CardHeader>
@@ -174,7 +155,7 @@ export function SignupPage({ onBack, branding }: Props) {
               <div className="space-y-2">
                 <Label htmlFor="name">Full Name</Label>
                 <Input
-                  id="name"
+                  id="name" autoComplete="name"
                   type="text"
                   placeholder="Your full name"
                   value={name}
@@ -183,11 +164,11 @@ export function SignupPage({ onBack, branding }: Props) {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="email">Email</Label>
+                <Label htmlFor="email">Company email</Label>
                 <Input
-                  id="email"
+                  id="email" autoComplete="email"
                   type="email"
-                  placeholder="your.email@example.com"
+                  placeholder="you@company.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
@@ -196,7 +177,7 @@ export function SignupPage({ onBack, branding }: Props) {
               <div className="space-y-2">
                 <Label htmlFor="password">Password</Label>
                 <Input
-                  id="password"
+                  id="password" autoComplete="new-password"
                   type="password"
                   placeholder="••••••••"
                   value={password}
@@ -222,8 +203,7 @@ export function SignupPage({ onBack, branding }: Props) {
                   />
                   <span className="text-xs text-slate-700">
                     I agree to the{' '}
-                    <a href="/panelist-consent" className="tenant-auth-link font-semibold underline underline-offset-2">Panelist Consent</a>,{' '}
-                    <a href="/privacy" className="tenant-auth-link font-semibold underline underline-offset-2">Privacy Policy</a>, and{' '}
+                    <a href="/privacy" className="tenant-auth-link font-semibold underline underline-offset-2">Privacy Policy</a> and{' '}
                     <a href="/terms" className="tenant-auth-link font-semibold underline underline-offset-2">Terms of Use</a>.
                   </span>
                 </label>
@@ -239,7 +219,7 @@ export function SignupPage({ onBack, branding }: Props) {
                 className="tenant-auth-primary w-full"
                 disabled={loading || !consentGiven}
               >
-                {loading ? 'Creating account…' : 'Create Account'}
+                {loading ? 'Sending request…' : 'Request workspace access'}
               </Button>
               <button
                 type="button"

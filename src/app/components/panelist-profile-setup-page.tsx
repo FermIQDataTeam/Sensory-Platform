@@ -284,13 +284,13 @@ export function PanelistProfileSetupPage() {
 
       {restoredDraft && <Alert className="mb-5 max-w-3xl border-emerald-200 bg-emerald-50 text-emerald-950"><CheckCircle2 className="size-4" /><AlertDescription>Your saved answers have been restored. For security, re-enter your password before finishing.</AlertDescription></Alert>}
 
-      <nav aria-label="Profile setup progress" className="mb-5 overflow-x-auto pb-1">
-        <ol className="grid min-w-[620px] grid-cols-5 border-b border-slate-200">
+      <nav aria-label="Profile setup progress" className="mb-5">
+        <ol className="grid grid-cols-5 border-b border-slate-200">
           {STEPS.map((item, index) => {
             const Icon = item.icon;
             const active = index === step;
             const complete = index < step;
-            return <li key={item.label} className={`relative flex items-center gap-2 px-2 pb-3 text-xs font-semibold ${active ? 'text-slate-950' : complete ? 'text-emerald-700' : 'text-slate-400'}`}><span className={`flex size-7 items-center justify-center rounded-full border ${active ? 'border-slate-950 bg-slate-950 text-white' : complete ? 'border-emerald-600 bg-emerald-50' : 'border-slate-200 bg-white'}`}>{complete ? <Check className="size-3.5" aria-hidden /> : <Icon className="size-3.5" aria-hidden />}</span>{item.label}{active && <span className="absolute inset-x-0 -bottom-px h-0.5 bg-slate-950" />}</li>;
+            return <li key={item.label} aria-current={active ? 'step' : undefined} className={`relative flex flex-col items-center justify-center gap-2 pb-3 text-xs font-semibold lg:flex-row ${active ? 'text-slate-950' : complete ? 'text-emerald-700' : 'text-slate-600'}`}><span className={`flex size-7 items-center justify-center rounded-full border ${active ? 'border-slate-950 bg-slate-950 text-white' : complete ? 'border-emerald-600 bg-emerald-50' : 'border-slate-200 bg-white'}`}>{complete ? <Check className="size-3.5" aria-hidden /> : <Icon className="size-3.5" aria-hidden />}</span><span className="sr-only sm:not-sr-only">{item.label}</span>{active && <span className="absolute inset-x-0 -bottom-px h-0.5 bg-slate-950" />}</li>;
           })}
         </ol>
       </nav>
