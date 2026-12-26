@@ -46,7 +46,7 @@ export function OrgEmailDomainsCard() {
           Company sign-in domains
         </CardTitle>
         <p className="text-sm text-slate-500">
-          People who sign up with an email on these domains automatically join this workspace.
+          People with these company email domains can request workspace access. An administrator must approve each request.
           Personal providers like gmail.com can't be registered.
         </p>
       </CardHeader>
@@ -75,7 +75,7 @@ export function OrgEmailDomainsCard() {
           <p className="text-sm text-slate-500">Loading domains…</p>
         ) : domains.length === 0 ? (
           <p className="rounded-lg border border-dashed border-slate-200 bg-slate-50 p-3 text-sm text-slate-500">
-            No domains registered yet. Until you add one, new people can only join this workspace by invite.
+            Add a company domain to allow workspace access requests.
           </p>
         ) : (
           <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200">

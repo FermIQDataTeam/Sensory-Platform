@@ -25,7 +25,7 @@ import { answeredNinePointValues } from '../lib/sensory-scales';
 
 function sliderFill(value: number, min: number, max: number, color: string): React.CSSProperties {
   const pct = max > min ? ((value - min) / (max - min)) * 100 : 0;
-  return { background: `linear-gradient(to right, ${color} 0%, ${color} ${pct}%, #e2e8f0 ${pct}%, #e2e8f0 100%)` };
+  return { backgroundImage: `linear-gradient(to right, ${color} 0%, ${color} ${pct}%, #e2e8f0 ${pct}%, #e2e8f0 100%)` };
 }
 
 const SLIDER_MIN = 1;
@@ -36,7 +36,7 @@ const HEDONIC_ASPECTS = ['overall', 'appearance', 'aroma', 'flavor', 'texture'] 
 
 function optionalSliderFill(value: number | undefined, color: string): React.CSSProperties {
   return value === undefined
-    ? { background: '#e2e8f0' }
+    ? { backgroundColor: '#e2e8f0' }
     : sliderFill(value, SLIDER_MIN, SLIDER_MAX, color);
 }
 
@@ -401,16 +401,16 @@ export function MultiSampleQuestionnaire() {
             </div>
             
             <div className="bg-slate-50 p-4 rounded-lg border border-slate-200">
-              <div className="flex items-center justify-between mb-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                 <h4 className="font-bold text-slate-900">Session Information:</h4>
                 {product.blinded ? (
-                  <Badge variant="outline" className="border-slate-200 text-slate-700 text-xs tracking-wider">BLINDED</Badge>
+                  <Badge variant="outline" className="border-slate-200 text-slate-700 text-sm tracking-wider">BLINDED</Badge>
                 ) : (
-                  <Badge variant="outline" className="text-xs text-slate-700 border-slate-200 bg-white">UNBLINDED</Badge>
+                  <Badge variant="outline" className="text-sm text-slate-700 border-slate-200 bg-white">UNBLINDED</Badge>
                 )}
               </div>
               <div className="text-sm space-y-1 text-slate-700">
-                <p><strong>Study:</strong> {displayName}</p>
+                <p className="sample-code"><strong>Study:</strong> {displayName}</p>
                 <p><strong>Category:</strong> {categoryLabel}</p>
                 <p><strong>Panelist ID:</strong> {user?.panelistId}</p>
                 <p><strong>Samples:</strong> {samples.length}</p>
@@ -420,7 +420,7 @@ export function MultiSampleQuestionnaire() {
             
             <Button 
               onClick={() => setCurrentStep('sample')} 
-              className="w-full bg-slate-900 hover:bg-slate-800 text-lg py-6"
+              className="w-full text-base sm:text-lg py-6"
             >
               Begin Evaluation
               <ChevronRight className="size-5 ml-2" />
@@ -437,16 +437,16 @@ export function MultiSampleQuestionnaire() {
     const progress = Math.round(((currentSampleIndex + 1) / samples.length) * 100);
     
     return (
-      <div className="max-w-4xl mx-auto space-y-4 px-3 pb-24 sm:px-0 sm:space-y-6">
+      <div className="max-w-4xl mx-auto space-y-4 pb-[env(safe-area-inset-bottom)] sm:space-y-6">
         {/* Progress indicator */}
         <Card className="border border-slate-200 bg-white">
           <CardContent className="pt-4">
             <div className="flex items-center justify-between gap-3 mb-2">
               <div>
-                <h3 className="font-bold text-slate-900">Evaluating Sample: <span className="text-slate-900">{currentSample.code}</span></h3>
+                <h3 className="font-bold text-slate-900">Evaluating Sample: <span className="text-slate-900 sample-code">{currentSample.code}</span></h3>
                 <p className="text-sm text-slate-700">Serving {currentSampleIndex + 1} of {samples.length}</p>
               </div>
-              <div className="flex size-14 flex-shrink-0 items-center justify-center rounded-full bg-slate-900 text-lg font-bold text-white sm:size-16 sm:text-xl">
+              <div className="sample-code flex size-14 flex-shrink-0 items-center justify-center rounded-full bg-slate-900 text-lg font-bold text-white sm:size-16 sm:text-xl">
                 {currentSample.code}
               </div>
             </div>
@@ -464,7 +464,7 @@ export function MultiSampleQuestionnaire() {
           <CardHeader>
             <CardTitle>1. Flavor & Aroma Attributes (CATA)</CardTitle>
             <p className="text-sm text-slate-700">
-              Select ALL attributes that you perceive in Sample {currentSample.code}. Hover over any attribute for its definition.
+              Select ALL attributes that you perceive in Sample {currentSample.code}. Tap or click an underlined term for its definition.
             </p>
           </CardHeader>
           <CardContent>
@@ -476,15 +476,11 @@ export function MultiSampleQuestionnaire() {
                     checked={selectedCata.includes(attr)}
                     onCheckedChange={() => handleCataToggle(attr)}
                   />
-                  <Label
+                  <AttributeTooltip
                     htmlFor={`cata-${currentSampleIndex}-${attr}`}
-                    className="text-sm cursor-pointer"
-                  >
-                    <AttributeTooltip
-                      term={attr}
-                      definition={getCataDefinition(attr, product?.category)}
-                    />
-                  </Label>
+                    term={attr}
+                    definition={getCataDefinition(attr, product?.category)}
+                  />
                 </div>
               ))}
             </div>
@@ -505,13 +501,12 @@ export function MultiSampleQuestionnaire() {
                 const value = intensityRatings[attr];
                 const controlId = `multi-intensity-${currentSampleIndex}-${attr.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}`;
                 return <div key={attr} className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <Label htmlFor={controlId}>
-                      <AttributeTooltip
-                        term={attr}
-                        definition={INTENSITY_DEFINITIONS[attr] || CATA_DEFINITIONS[attr] || 'Rate the intensity'}
-                      />
-                    </Label>
+                  <div className="flex flex-wrap items-center justify-between gap-x-2">
+                    <AttributeTooltip
+                      htmlFor={controlId}
+                      term={attr}
+                      definition={INTENSITY_DEFINITIONS[attr] || CATA_DEFINITIONS[attr] || 'Rate the intensity'}
+                    />
                     <span className="text-sm font-bold text-slate-900">
                       {value ?? 'Not answered'}
                     </span>
@@ -526,10 +521,10 @@ export function MultiSampleQuestionnaire() {
                     onChange={(e) => handleIntensityChange(attr, parseInt(e.target.value))}
                     style={optionalSliderFill(value, '#334155')}
                     aria-valuetext={value === undefined ? `${attr}: not answered` : `${attr}: ${value} out of 9`}
-                    className="w-full h-2 rounded-lg appearance-none cursor-pointer accent-slate-700"
+                    className="score-range w-full appearance-none cursor-pointer accent-slate-700"
                   />
                   <RangeScaleTicks min={SLIDER_MIN} max={SLIDER_MAX} label={attr} selected={value} onSelect={score => handleIntensityChange(attr, score)} />
-                  <div className="flex justify-between text-xs text-slate-500">
+                  <div className="score-labels">
                     <span>Not present</span>
                     <span>Moderate</span>
                     <span>Extremely intense</span>
@@ -554,13 +549,12 @@ export function MultiSampleQuestionnaire() {
                 const value = hedonicScores[aspect];
                 const controlId = `multi-hedonic-${currentSampleIndex}-${aspect}`;
                 return <div key={aspect} className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <Label htmlFor={controlId} className="capitalize">
-                      <AttributeTooltip
-                        term={aspect.replace(/([A-Z])/g, ' $1').trim()}
-                        definition={HEDONIC_DEFINITIONS[aspect] || 'Rate your liking'}
-                      />
-                    </Label>
+                  <div className="flex flex-wrap items-center justify-between gap-x-2">
+                    <AttributeTooltip
+                      htmlFor={controlId}
+                      term={aspect.replace(/([A-Z])/g, ' $1').trim()}
+                      definition={HEDONIC_DEFINITIONS[aspect] || 'Rate your liking'}
+                    />
                     <span className="text-sm font-bold text-slate-900">{value === undefined ? 'Not answered' : `${value} / 9`}</span>
                   </div>
                   <input
@@ -573,10 +567,10 @@ export function MultiSampleQuestionnaire() {
                     onChange={(e) => setHedonicScores(prev => ({ ...prev, [aspect]: parseInt(e.target.value) }))}
                     style={optionalSliderFill(value, '#334155')}
                     aria-valuetext={value === undefined ? `${aspect}: not answered` : `${aspect}: ${value} out of 9`}
-                    className="w-full h-2 rounded-lg appearance-none cursor-pointer accent-slate-700"
+                    className="score-range w-full appearance-none cursor-pointer accent-slate-700"
                   />
                   <RangeScaleTicks min={SLIDER_MIN} max={SLIDER_MAX} label={aspect} selected={value} onSelect={score => setHedonicScores(prev => ({ ...prev, [aspect]: score }))} />
-                  <div className="flex justify-between text-xs text-slate-500">
+                  <div className="score-labels">
                     <span>Dislike extremely</span>
                     <span>Neither</span>
                     <span>Like extremely</span>
@@ -592,7 +586,7 @@ export function MultiSampleQuestionnaire() {
           <CardHeader>
             <CardTitle>4. Emotional Response</CardTitle>
             <p className="text-sm text-slate-700">
-              Rate how strongly you feel each emotion when tasting this product. Hover for definitions.
+              Rate how strongly you feel each emotion when tasting this product. Select an underlined term for its definition.
             </p>
           </CardHeader>
           <CardContent>
@@ -604,14 +598,13 @@ export function MultiSampleQuestionnaire() {
                     const value = emotions[emotion];
                     const controlId = `multi-emotion-positive-${currentSampleIndex}-${emotion.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}`;
                     return <div key={emotion} className="space-y-1">
-                      <div className="flex items-center justify-between">
-                        <Label htmlFor={controlId} className="text-sm">
-                          <AttributeTooltip
-                            term={emotion}
-                            definition={EMOTION_DEFINITIONS[emotion] || emotion}
-                          />
-                        </Label>
-                        <span className="text-xs font-bold text-emerald-600">
+                      <div className="flex flex-wrap items-center justify-between gap-x-2">
+                        <AttributeTooltip
+                          htmlFor={controlId}
+                          term={emotion}
+                          definition={EMOTION_DEFINITIONS[emotion] || emotion}
+                        />
+                        <span className="text-sm font-bold text-emerald-600">
                           {value ?? '—'}
                         </span>
                       </div>
@@ -625,7 +618,7 @@ export function MultiSampleQuestionnaire() {
                         onChange={(e) => handleEmotionChange(emotion, parseInt(e.target.value))}
                         style={optionalSliderFill(value, '#059669')}
                         aria-valuetext={value === undefined ? `${emotion}: not answered` : `${emotion}: ${value} out of 9`}
-                        className="w-full h-1.5 rounded-lg appearance-none cursor-pointer accent-emerald-600"
+                        className="score-range w-full appearance-none cursor-pointer accent-emerald-600"
                       />
                       <RangeScaleTicks min={SLIDER_MIN} max={SLIDER_MAX} label={emotion} selected={value} onSelect={score => handleEmotionChange(emotion, score)} />
                     </div>;
@@ -639,14 +632,13 @@ export function MultiSampleQuestionnaire() {
                     const value = emotions[emotion];
                     const controlId = `multi-emotion-negative-${currentSampleIndex}-${emotion.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}`;
                     return <div key={emotion} className="space-y-1">
-                      <div className="flex items-center justify-between">
-                        <Label htmlFor={controlId} className="text-sm">
-                          <AttributeTooltip
-                            term={emotion}
-                            definition={EMOTION_DEFINITIONS[emotion] || emotion}
-                          />
-                        </Label>
-                        <span className="text-xs font-bold text-rose-600">
+                      <div className="flex flex-wrap items-center justify-between gap-x-2">
+                        <AttributeTooltip
+                          htmlFor={controlId}
+                          term={emotion}
+                          definition={EMOTION_DEFINITIONS[emotion] || emotion}
+                        />
+                        <span className="text-sm font-bold text-rose-600">
                           {value ?? '—'}
                         </span>
                       </div>
@@ -660,7 +652,7 @@ export function MultiSampleQuestionnaire() {
                         onChange={(e) => handleEmotionChange(emotion, parseInt(e.target.value))}
                         style={optionalSliderFill(value, '#e11d48')}
                         aria-valuetext={value === undefined ? `${emotion}: not answered` : `${emotion}: ${value} out of 9`}
-                        className="w-full h-1.5 rounded-lg appearance-none cursor-pointer accent-rose-600"
+                        className="score-range w-full appearance-none cursor-pointer accent-rose-600"
                       />
                       <RangeScaleTicks min={SLIDER_MIN} max={SLIDER_MAX} label={emotion} selected={value} onSelect={score => handleEmotionChange(emotion, score)} />
                     </div>;
@@ -688,12 +680,12 @@ export function MultiSampleQuestionnaire() {
           </CardContent>
         </Card>}
 
-        <div className="sticky bottom-0 z-20 -mx-3 border-t border-slate-200 bg-white/95 p-3 shadow-[0_-8px_24px_rgba(15,23,42,0.08)] backdrop-blur sm:mx-0 sm:rounded-t-lg sm:border">
+        <div className="border-t border-slate-200 pt-4">
           <Button 
             onClick={handleContinueFromSample}
-            className="w-full bg-slate-900 hover:bg-slate-800 text-base py-6 sm:text-lg"
+            className="w-full text-sm py-6 sm:text-lg"
           >
-            {currentSampleIndex < samples.length - 1 ? 'Continue to Next Sample' : 'Continue to Discrimination Test'}
+            {currentSampleIndex < samples.length - 1 ? 'Next sample' : 'Compare samples'}
             <ChevronRight className="size-5 ml-2" />
           </Button>
         </div>
@@ -725,11 +717,11 @@ export function MultiSampleQuestionnaire() {
             <Button
               onClick={handleContinueFromCleanse}
               disabled={cleanseCountdown > 0}
-              className="w-full bg-slate-900 hover:bg-slate-800 text-lg py-6 disabled:opacity-50"
+              className="w-full text-base sm:text-lg py-6 disabled:opacity-50"
             >
               {cleanseCountdown > 0
                 ? `Wait ${cleanseCountdown}s…`
-                : `Continue to Sample ${nextSampleCode}`}
+                : `Start sample ${nextSampleCode}`}
             </Button>
           </CardContent>
         </Card>
@@ -740,7 +732,7 @@ export function MultiSampleQuestionnaire() {
   // Discrimination question screen
   if (currentStep === 'discrimination') {
     return (
-      <div className="max-w-4xl mx-auto space-y-4 px-3 pb-24 sm:px-0 sm:space-y-6">
+      <div className="max-w-4xl mx-auto space-y-4 pb-[env(safe-area-inset-bottom)] sm:space-y-6">
         <Card className="border border-slate-200 bg-white">
           <CardContent className="pt-4">
             <Badge variant="outline" className="border-slate-200 text-slate-700 text-lg px-4 py-2">
@@ -764,13 +756,13 @@ export function MultiSampleQuestionnaire() {
                   <button
                     key={sample.code}
                     onClick={() => setDifferentSample(sample.code)}
-                    className={`rounded-lg border-2 p-5 transition-all sm:p-6 ${
+                    className={`rounded-lg border-2 p-3 transition-colors sm:p-6 ${
                       differentSample === sample.code
                         ? 'border-slate-900 bg-slate-50'
                         : 'border-slate-200 bg-white hover:border-slate-500'
                     }`}
                   >
-                    <div className="text-3xl font-bold text-slate-900 mb-2">{sample.code}</div>
+                    <div className="sample-code text-2xl font-bold text-slate-900 mb-2 sm:text-3xl">{sample.code}</div>
                     {differentSample === sample.code && (
                       <CheckCircle2 className="size-6 text-slate-700 mx-auto" />
                     )}
@@ -794,11 +786,11 @@ export function MultiSampleQuestionnaire() {
           </Alert>
         )}
 
-        <div className="sticky bottom-0 z-20 -mx-3 border-t border-slate-200 bg-white/95 p-3 shadow-[0_-8px_24px_rgba(15,23,42,0.08)] backdrop-blur sm:mx-0 sm:rounded-t-lg sm:border">
+        <div className="border-t border-slate-200 pt-4">
           <Button
             onClick={handleContinueFromDiscrimination}
             disabled={!differentSample}
-            className="w-full bg-slate-900 hover:bg-slate-800 text-base py-6 disabled:opacity-50 sm:text-lg"
+            className="w-full text-sm py-6 disabled:opacity-50 sm:text-lg"
           >
             Review & Confirm
             <ChevronRight className="size-5 ml-2" />
@@ -811,7 +803,7 @@ export function MultiSampleQuestionnaire() {
   // Confirmation screen
   if (currentStep === 'confirmation') {
     return (
-      <div className="max-w-6xl mx-auto space-y-4 px-3 pb-24 sm:px-0 sm:space-y-6">
+      <div className="max-w-6xl mx-auto space-y-4 pb-[env(safe-area-inset-bottom)] sm:space-y-6">
         <Card className="border border-slate-200 bg-white">
           <CardHeader>
             <CardTitle className="text-2xl">Review Your Responses</CardTitle>
@@ -876,7 +868,7 @@ export function MultiSampleQuestionnaire() {
         </Card>
 
         {/* Submit */}
-        <div className="sticky bottom-0 z-20 -mx-3 space-y-3 border-t border-slate-200 bg-white/95 p-3 shadow-[0_-8px_24px_rgba(15,23,42,0.08)] backdrop-blur sm:mx-0 sm:rounded-t-lg sm:border">
+        <div className="space-y-3 border-t border-slate-200 pt-4">
             <Alert className="border-slate-200 bg-white">
               <AlertCircle className="size-4 text-slate-500" />
               <AlertDescription className="text-slate-700">
@@ -894,10 +886,10 @@ export function MultiSampleQuestionnaire() {
             <Button
               onClick={handleFinalSubmit}
               disabled={isSubmitting}
-              className="w-full bg-slate-900 hover:bg-slate-800 text-base py-6 disabled:opacity-70 sm:text-lg"
+              className="w-full text-sm py-6 disabled:opacity-70 sm:text-lg"
             >
               <CheckCircle2 className="size-5 mr-2" />
-              {isSubmitting ? 'Submitting…' : 'Submit Final Questionnaire'}
+              {isSubmitting ? 'Submitting…' : 'Submit questionnaire'}
             </Button>
         </div>
       </div>

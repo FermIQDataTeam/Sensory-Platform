@@ -695,22 +695,25 @@ export function AdminConfig({
       {secondaryNavigation}
 
       {tabs.length > 1 && (
-        <div className="flex items-center border-b border-slate-200 gap-1">
+        <div className="grid grid-cols-3 gap-1 border-b border-slate-200 sm:flex">
           {tabs.map(tab => {
             const Icon = tab.icon;
             const active = activeTab === tab.id;
             return (
               <button
                 key={tab.id}
+                aria-pressed={active}
                 onClick={() => selectTab(tab.id)}
-                className={`flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${
+                className={`flex min-h-11 min-w-0 flex-col items-center justify-center gap-1 px-1 py-2 text-xs font-medium border-b-2 transition-colors sm:flex-row sm:gap-1.5 sm:px-4 sm:text-sm ${
                   active
                     ? 'border-slate-800 text-slate-900'
                     : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-200'
                 }`}
               >
                 <Icon className="size-3.5" />
-                {tab.label}
+                {tab.id === 'imports' ? (
+                  <><span className="sm:hidden">Imports</span><span className="hidden sm:inline">{tab.label}</span></>
+                ) : tab.label}
               </button>
             );
           })}
@@ -1186,8 +1189,8 @@ export function AdminConfig({
                 <p className="text-sm">No imports yet. Upload a CSV in Machine Testing to get started.</p>
               </div>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
+              <div className="adaptive-table">
+                <table aria-label="Data imports" className="w-full text-sm">
                   <thead>
                     <tr className="border-b-2 border-slate-200 bg-slate-50 text-left">
                       <th className="py-2.5 px-3 font-semibold text-slate-700">File</th>
@@ -1202,22 +1205,22 @@ export function AdminConfig({
                   <tbody>
                     {importBatches.map(batch => (
                       <tr key={batch.id} className="border-b border-slate-200 hover:bg-slate-50 transition-colors">
-                        <td className="py-2.5 px-3 font-medium text-slate-700 max-w-[200px] truncate">{batch.fileName}</td>
-                        <td className="py-2.5 px-3">
+                        <td data-label="File" className="py-2.5 px-3 font-medium text-slate-700 max-w-[200px] truncate">{batch.fileName}</td>
+                        <td data-label="Food type" className="py-2.5 px-3">
                           <Badge variant="outline" className="text-xs">{batch.foodTypeLabel}</Badge>
                         </td>
-                        <td className="py-2.5 px-3 text-slate-700">{batch.rowCount}</td>
-                        <td className="py-2.5 px-3 text-slate-700">{batch.importedByName ?? '—'}</td>
-                        <td className="py-2.5 px-3 text-slate-500 text-xs">
+                        <td data-label="Rows" className="py-2.5 px-3 text-slate-700">{batch.rowCount}</td>
+                        <td data-label="Imported by" className="py-2.5 px-3 text-slate-700">{batch.importedByName ?? '—'}</td>
+                        <td data-label="Date" className="py-2.5 px-3 text-slate-500 text-xs">
                           {new Date(batch.createdAt).toLocaleDateString()} {new Date(batch.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                         </td>
-                        <td className="py-2.5 px-3">
+                        <td data-label="Status" className="py-2.5 px-3">
                           <Badge className={batch.status === 'active' ? 'bg-emerald-600 text-xs' : 'bg-slate-400 text-xs'}>
                             {batch.status}
                           </Badge>
                         </td>
-                        <td className="py-2.5 px-3">
-                          <div className="flex justify-end gap-1.5">
+                        <td data-label="Actions" className="py-2.5 px-3">
+                          <div className="flex flex-wrap justify-end gap-1.5">
                             {batch.status !== 'active' ? (
                               <Button
                                 size="sm"
@@ -1258,6 +1261,7 @@ export function AdminConfig({
                                 size="sm"
                                 variant="outline"
                                 className="h-7 text-xs border-rose-300 text-rose-600 hover:bg-rose-50"
+                                aria-label={`Delete import ${batch.fileName}`}
                                 disabled={batch.status === 'deleted'}
                                 onClick={() => setConfirmImportDeleteId(batch.id)}
                               >

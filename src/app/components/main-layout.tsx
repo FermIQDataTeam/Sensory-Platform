@@ -1,7 +1,7 @@
 import { generationVisible } from '../lib/generation-ui';
 import { Outlet, Link, useLocation, useNavigate } from "react-router";
 import { FlaskConical, BarChart3, GitMerge, ClipboardList, LogOut, Lightbulb, ChevronDown, Settings, FileText, FolderKanban, Menu, BookOpenText } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useRef, type FocusEvent } from "react";
 import { useAuth } from "../contexts/auth-context";
 import { useFoodType } from "../contexts/food-type-context";
 import { parseBatchSelection } from "../lib/project-identity";
@@ -22,6 +22,18 @@ import { applyBrandTheme } from "../lib/brand-theme";
 import { resolveWorkspaceBrandIdentity } from "../lib/nfi-brand";
 
 export function MainLayout() {
+  const header = useRef<HTMLElement>(null);
+
+  // Shift+Tab can land behind the sticky header without triggering native scrolling.
+  function revealFocusedControl(event: FocusEvent<HTMLElement>) {
+    const target = event.target;
+    if (!header.current || !event.currentTarget.contains(target) || !target.matches(':focus-visible')) return;
+    const bounds = target.getBoundingClientRect();
+    if (bounds.top < header.current.getBoundingClientRect().bottom + 4 || bounds.bottom > window.innerHeight - 4) {
+      target.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+    }
+  }
+
   const location = useLocation();
   const navigate = useNavigate();
   const { user, logout } = useAuth();
@@ -145,7 +157,7 @@ export function MainLayout() {
 
   return (
     <div className="tenant-brand-surface min-h-screen">
-      <header className="sticky top-0 z-50 border-b border-[var(--brand-border)] bg-white">
+      <header ref={header} className="sticky top-0 z-50 border-b border-[var(--brand-border)] bg-white">
         <div className="mx-auto max-w-[1600px] px-4 sm:px-6">
 
           {/* Top bar */}
@@ -161,7 +173,7 @@ export function MainLayout() {
               />
             </Link>
 
-            <div className="flex min-w-0 flex-wrap items-center justify-end gap-2 sm:gap-4">
+            <div className="flex min-w-0 max-w-full items-center justify-end gap-2 sm:flex-wrap sm:gap-4">
               {user?.role === 'admin' && <ProjectSwitcher />}
               <div className="hidden text-right sm:block">
                 <div className="text-sm font-semibold text-slate-900">{user?.name}</div>
@@ -174,7 +186,7 @@ export function MainLayout() {
                   to="/settings"
                   title="Settings"
                   aria-label="Settings"
-                  className="flex size-8 items-center justify-center rounded-md border border-[var(--brand-border)] text-slate-500 transition-colors hover:bg-[var(--brand-soft)] hover:text-[var(--brand-strong)]"
+                  className="flex size-8 shrink-0 items-center justify-center rounded-md border border-[var(--brand-border)] text-slate-500 transition-colors hover:bg-[var(--brand-soft)] hover:text-[var(--brand-strong)]"
                   style={{
                     background: isActive('/settings') ? 'var(--brand-soft)' : undefined,
                     color: isActive('/settings') ? 'var(--brand)' : undefined,
@@ -185,10 +197,10 @@ export function MainLayout() {
               )}
               <button
                 onClick={handleLogout}
-                className="flex items-center gap-1.5 rounded-md border border-[var(--brand-border)] px-3 py-1.5 text-sm text-slate-500 transition-colors hover:bg-[var(--brand-soft)] hover:text-[var(--brand-strong)]"
+                className="flex shrink-0 items-center gap-1.5 rounded-md border border-[var(--brand-border)] px-3 py-1.5 text-sm text-slate-500 transition-colors hover:bg-[var(--brand-soft)] hover:text-[var(--brand-strong)]"
               >
                 <LogOut className="size-3.5" />
-                Sign out
+                <span className="max-[370px]:sr-only">Sign out</span>
               </button>
             </div>
           </div>
@@ -262,7 +274,7 @@ export function MainLayout() {
       </header>
 
       <div className="mx-auto flex max-w-[1600px] items-start px-4 py-6 sm:px-6 lg:py-8">
-        <main className="flex-1 min-w-0">
+        <main className="flex-1 min-w-0" onFocusCapture={revealFocusedControl}>
           {/* Incomplete profiles are routed to setup, which collects research consent. */}
           {user?.role === 'panelist' && user.profileCompletedAt && user.eligibilityCompletedAt && location.pathname !== '/panelist/profile' && (workspaceSettings?.requirePanelistConsent ?? true) && !user.consentAcceptedAt ? <ConsentGate /> : <Outlet />}
         </main>

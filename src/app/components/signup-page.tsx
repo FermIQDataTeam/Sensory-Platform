@@ -6,7 +6,7 @@ import { Label } from './ui/label';
 import { supabase } from '../lib/supabase';
 import { AlertCircle, ArrowLeft, CheckCircle2 } from 'lucide-react';
 import { Alert, AlertDescription } from './ui/alert';
-import { CURRENT_CONSENT_VERSION, emailDomainHasWorkspace } from '../lib/database';
+import { emailDomainHasWorkspace } from '../lib/database';
 import type { LoginBranding } from './login-page';
 import { TenantOrNfiLogo } from './nfi-brand';
 import { brandThemeVariables } from '../lib/brand-theme';
@@ -62,7 +62,7 @@ export function SignupPage({ panelist = false, onBack, branding }: Props) {
     if (loading) return;
     setError('');
     if (!name.trim()) { setError('Enter your full name.'); return; }
-    if (!consentGiven) { setError('You must agree to the data processing terms to create an account.'); return; }
+    if (!consentGiven) { setError('You must agree to the data processing terms to request access.'); return; }
     const pwError = validatePassword(password);
     if (pwError) { setError(pwError); return; }
     setLoading(true);
@@ -80,20 +80,14 @@ export function SignupPage({ panelist = false, onBack, branding }: Props) {
       return;
     }
 
-    const consentAcceptedAt = new Date().toISOString();
-    const consentUserAgent = typeof navigator !== 'undefined' ? navigator.userAgent : null;
+    // Workspace access requests do not constitute consent to sensory research.
     const { data, error: signUpError } = await supabase.auth.signUp({
       email: email.trim(),
       password,
       options: {
-        data: panelist ? {
+        data: panelist ? { name: name.trim(), account_type: 'panelist_application' } : {
           name: name.trim(),
-          account_type: 'panelist_application',
-        } : {
-          name: name.trim(),
-          consent_accepted_at: consentAcceptedAt,
-          consent_version: CURRENT_CONSENT_VERSION,
-          consent_user_agent: consentUserAgent,
+          workspace_terms_accepted_at: new Date().toISOString(),
         },
       },
     });
@@ -105,26 +99,8 @@ export function SignupPage({ panelist = false, onBack, branding }: Props) {
     }
 
     if (panelist && data.session) {
-      // With automatic confirmation AuthProvider signs out the pending session
-      // and shows its review notice on the sign-in screen.
       onBack();
       return;
-    }
-    if (data.user && data.session) {
-      const { error: profileError } = await supabase
-        .from('profiles')
-        .update({
-          name,
-          consent_accepted_at: consentAcceptedAt,
-          consent_version: CURRENT_CONSENT_VERSION,
-          consent_user_agent: consentUserAgent,
-        })
-        .eq('id', data.user.id);
-      if (profileError) {
-        setError('Account created but profile setup failed. Please contact the study administrator.');
-        setLoading(false);
-        return;
-      }
     }
 
     setSuccess(true);
@@ -178,9 +154,9 @@ export function SignupPage({ panelist = false, onBack, branding }: Props) {
                 />
               </div>
               <div>
-                <CardTitle className="text-2xl">{panelist ? 'Panelist signup' : 'Create Account'}</CardTitle>
+                <CardTitle className="text-2xl">{panelist ? 'Panelist signup' : 'Request workspace access'}</CardTitle>
                 <p className="mt-1 text-sm text-slate-700">
-                  {panelist ? 'No invitation or box code needed. An admin will review your application.' : <>Request access to {branding?.workspaceName ?? 'your workspace'}</>}
+                  {panelist ? 'No invitation or box code needed. An admin will review your application.' : 'Use your company email. An administrator will review your request.'}
                 </p>
               </div>
             </div>
@@ -199,11 +175,11 @@ export function SignupPage({ panelist = false, onBack, branding }: Props) {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="email">Email</Label>
+                <Label htmlFor="email">{panelist ? 'Email' : 'Company email'}</Label>
                 <Input
                   id="email" autoComplete="email"
                   type="email"
-                  placeholder="your.email@example.com"
+                  placeholder={panelist ? 'you@example.com' : 'you@company.com'}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
@@ -238,7 +214,6 @@ export function SignupPage({ panelist = false, onBack, branding }: Props) {
                   />
                   <span className="text-xs text-slate-700">
                     I agree to the{' '}
-                    {!panelist && <><a href="/panelist-consent" className="tenant-auth-link font-semibold underline underline-offset-2">Panelist Consent</a>,{' '}</>}
                     <a href="/privacy" className="tenant-auth-link font-semibold underline underline-offset-2">Privacy Policy</a> and{' '}
                     <a href="/terms" className="tenant-auth-link font-semibold underline underline-offset-2">Terms of Use</a>.
                   </span>
@@ -255,7 +230,7 @@ export function SignupPage({ panelist = false, onBack, branding }: Props) {
                 className="tenant-auth-primary w-full"
                 disabled={loading || !consentGiven}
               >
-                {loading ? 'Creating account…' : panelist ? 'Submit application' : 'Create Account'}
+                {loading ? 'Sending request…' : panelist ? 'Submit application' : 'Request workspace access'}
               </Button>
               <button
                 type="button"

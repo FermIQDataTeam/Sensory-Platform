@@ -227,7 +227,7 @@ export function PanelistKitJoinPage() {
         <ol className="grid grid-cols-3 gap-2" aria-label="Box setup progress">
           {[['Box found', true], ['Account', Boolean(user)], ['Ready', claimedByThisUser && boxReady]].map(([label, complete], index) => (
             <li key={String(label)} className={`flex items-center gap-2 border-b pb-2 text-xs font-semibold ${complete ? 'border-emerald-600 text-emerald-800' : index === (user ? 2 : 1) ? 'border-slate-900 text-slate-900' : 'border-slate-200 text-slate-400'}`}>
-              {complete ? <CheckCircle2 className="size-5 text-emerald-700" /> : <span className="flex size-5 items-center justify-center rounded-full border border-slate-300 text-[10px] text-slate-600">{index + 1}</span>}
+              {complete ? <CheckCircle2 className="size-5 text-emerald-700" /> : <span className="flex size-5 items-center justify-center rounded-full border border-slate-300 text-xs text-slate-600">{index + 1}</span>}
               {String(label)}
             </li>
           ))}

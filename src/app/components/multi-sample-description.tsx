@@ -91,7 +91,7 @@ export function MultiSampleDescription() {
             <CardTitle className="text-2xl">Triangle Test</CardTitle>
           </div>
           <div className="space-y-1 text-sm text-slate-700">
-            <p><strong>Study:</strong> {displayName}</p>
+            <p className="sample-code"><strong>Study:</strong> {displayName}</p>
             <p><strong>Category:</strong> {categoryLabel}</p>
             <p><strong>Your Panelist ID:</strong> {user?.panelistId}</p>
             <p><strong>Number of Samples:</strong> {sampleCount}</p>
@@ -125,8 +125,8 @@ export function MultiSampleDescription() {
           </div>
           <div className="grid grid-cols-3 gap-3">
             {orderedSamples.map((sample, idx) => (
-              <div key={sample.id} className="flex flex-col items-center gap-2 p-4 bg-slate-50 rounded-lg border border-slate-200">
-                <div className="w-14 h-14 rounded-full bg-slate-900 text-white flex items-center justify-center font-bold text-xl flex-shrink-0">
+              <div key={sample.id} className="flex min-w-0 flex-col items-center gap-2 px-1 py-4 bg-slate-50 sm:px-4 rounded-lg border border-slate-200">
+                <div className="sample-code w-14 h-14 rounded-full bg-slate-900 text-white flex items-center justify-center font-bold text-xl flex-shrink-0">
                   {sample.code}
                 </div>
                 <div className="text-xs text-slate-700 font-medium">Sample {idx + 1}</div>
@@ -200,7 +200,7 @@ export function MultiSampleDescription() {
           <div className="flex items-start gap-2">
             <CheckCircle2 className="size-5 text-emerald-600 flex-shrink-0 mt-0.5" />
             <p className="text-sm text-slate-700">
-              <strong>Hover over any attribute</strong> for its definition if you're unsure
+              <strong>Tap or click an underlined term</strong> to read its definition.
             </p>
           </div>
           <div className="flex items-start gap-2">
@@ -213,17 +213,17 @@ export function MultiSampleDescription() {
       </Card>
 
       {/* Action Buttons */}
-      <div className="flex gap-4">
+      <div className="flex flex-col gap-3 sm:flex-row">
         <Button
           variant="outline"
           onClick={() => navigate('/panelist')}
-          className="flex-1"
+          className="min-h-11 sm:flex-1"
         >
           Back to Dashboard
         </Button>
         <Button
           onClick={() => navigate(`/multi-sample/${productId}`)}
-          className="flex-1 bg-slate-900 hover:bg-slate-800"
+          className="min-h-11 sm:flex-1"
         >
           <Layers className="size-4 mr-2" />
           Begin Triangle Test
