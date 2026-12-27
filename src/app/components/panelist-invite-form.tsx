@@ -1,3 +1,4 @@
+import { BulkPanelistInvites } from './bulk-panelist-invites';
 import { useState } from 'react';
 import { CheckCircle2, Mail, Send } from 'lucide-react';
 import { useInvitePanelist } from '../lib/hooks';
@@ -40,6 +41,7 @@ export function PanelistInviteForm({ compact = false }: { compact?: boolean }) {
         <div className="min-w-0 flex-1 space-y-1.5"><Label htmlFor={compact ? 'box-panelist-email' : 'panelist-invite-email'}>Panelist email</Label><Input id={compact ? 'box-panelist-email' : 'panelist-invite-email'} type="email" value={email} onChange={event => setEmail(event.target.value)} placeholder="panelist@example.com" autoComplete="email" required /></div>
         <Button type="submit" disabled={invitePanelist.isPending} className="shrink-0 bg-slate-900 hover:bg-slate-800"><Send className="size-4" aria-hidden />{invitePanelist.isPending ? 'Sending…' : 'Send account invite'}</Button>
       </form>
+      {!compact && <BulkPanelistInvites/>}
       {message && <Alert className="mt-3 border-emerald-300 bg-emerald-50"><CheckCircle2 className="size-4 text-emerald-700" /><AlertDescription className="text-emerald-900">{message}</AlertDescription></Alert>}
       {error && <Alert variant="destructive" className="mt-3"><AlertDescription>{error}</AlertDescription></Alert>}
     </div>

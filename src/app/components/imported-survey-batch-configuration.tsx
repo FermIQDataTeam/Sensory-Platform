@@ -26,12 +26,14 @@ export function ImportedSurveyBatchConfiguration({
   batchName,
   products: input,
   manual = false,
+  initialPanelistIds=[],
   onClose,
   onAssigned,
 }: {
   batchName: string;
   products: Product[];
   manual?: boolean;
+  initialPanelistIds?: string[];
   onClose: () => void;
   onAssigned: () => void;
 }) {
@@ -57,7 +59,7 @@ export function ImportedSurveyBatchConfiguration({
   const allVerified = !isEditingAllergens && products.length > 0 && products.every(product => verifiedIds.has(product.id));
   const eligibleQuery = useEligiblePanelistsForProducts(productIds, allVerified);
   const assignPanelists = useUpdateProductAssignments();
-  const [selectedPanelistIds, setSelectedPanelistIds] = useState<string[]>([]);
+  const [selectedPanelistIds, setSelectedPanelistIds] = useState<string[]>(initialPanelistIds);
   const [error, setError] = useState('');
   const eligiblePanelists = eligibleQuery.data ?? [];
   const eligibleIds = new Set(eligiblePanelists.map(panelist => panelist.id));
@@ -192,6 +194,7 @@ export function ImportedSurveyBatchConfiguration({
                 })}
               </div>
             )}
+            {allVerified && !eligibleQuery.isFetching && selectedPanelistIds.length>safeSelectedIds.length && <p role="status" className="text-sm text-amber-900">{selectedPanelistIds.length-safeSelectedIds.length} selected panelists excluded by eligibility checks.</p>}
             {allVerified && <div className="mt-4"><EligiblePanelSummary panelists={eligiblePanelists} selectedIds={safeSelectedIds} /></div>}
           </section>
 

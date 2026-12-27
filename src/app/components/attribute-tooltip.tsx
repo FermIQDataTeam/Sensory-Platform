@@ -6,14 +6,14 @@ import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 interface AttributeTooltipProps {
   term: string;
   definition: string;
-  htmlFor: string;
+  htmlFor?: string;
 }
 
 export function AttributeTooltip({ term, definition, htmlFor }: AttributeTooltipProps) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <label htmlFor={htmlFor} className="sr-only">{term}</label>
+      {htmlFor && <label htmlFor={htmlFor} className="sr-only">{term}</label>}
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <button

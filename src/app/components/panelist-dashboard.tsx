@@ -1,3 +1,8 @@
+import { SampleCup } from './sample-cup';
+import { AnswerProgress } from './tasting-mode';
+import { buildQuestions, blankAnswers, readDraft, type Scores } from '../lib/tasting-workflow';
+import { DEFAULT_SURVEY_SECTIONS } from '../lib/survey-sections';
+import { getDefaultCataAttributes } from '../data/survey-domain';
 import { conceptSurveysVisible } from '../lib/generation-ui';
 import { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
@@ -5,7 +10,7 @@ import { Badge } from './ui/badge';
 import { Button } from './ui/button';
 import { useAuth } from '../contexts/auth-context';
 import { useActiveProducts, useUserResponses, useConceptTestsForPanelist, useConceptResponses } from '../lib/hooks';
-import { CheckCircle2, ClipboardList, Edit2, Layers, AlertCircle, Megaphone, ImageIcon, PackageCheck } from 'lucide-react';
+import { CheckCircle2, ClipboardList, Edit2, Layers, AlertCircle, Megaphone, ImageIcon, LockKeyhole, ArrowRight, Info } from 'lucide-react';
 import { Alert, AlertDescription } from './ui/alert';
 import { Link } from 'react-router';
 import { isPanelistAssignedToProduct } from '../lib/assignments';
@@ -51,21 +56,17 @@ export function PanelistDashboard() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
-      <header className="rounded-lg border border-slate-200 bg-white p-5 sm:p-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight text-slate-950">Your task inbox</h1>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">Welcome, {user?.name}. Your assigned work waits here on any phone, tablet, or laptop. Scanning the box QR code is an optional phone shortcut.</p>
-          </div>
-          {user?.panelistId && <span className="shrink-0 rounded-md bg-slate-100 px-3 py-2 text-xs text-slate-600">Panelist <strong className="font-mono text-slate-900">{user.panelistId}</strong></span>}
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="text-sm text-slate-600">{[user?.name,user?.panelistId].filter(Boolean).join(' · ')}</p>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-950">Your task inbox</h1>
         </div>
-        <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2 border-t border-slate-100 pt-4 text-sm">
-          <span><strong className="text-slate-950">{availableProducts.length}</strong> tasting task{availableProducts.length === 1 ? '' : 's'} left</span>
-          {availableConceptTests.length > 0 && <span><strong className="text-slate-950">{availableConceptTests.length}</strong> concept task{availableConceptTests.length === 1 ? '' : 's'} left</span>}
-          <span className="text-slate-500">{completedProductIds.size + completedConceptIds.size} completed</span>
-        </div>
+        {!loading && !fetchError && <div className="flex flex-wrap gap-3 text-sm text-slate-600">
+          <span><strong>{availableProducts.length}</strong> tasting tasks left</span>
+          {availableConceptTests.length>0 && <span>{availableConceptTests.length} concept tasks left</span>}
+          <span>{completedProductsList.length + completedConceptIds.size} completed</span>
+        </div>}
       </header>
-
 
       {fetchError && (
         <Alert variant="destructive">
@@ -74,44 +75,48 @@ export function PanelistDashboard() {
         </Alert>
       )}
 
-      {loading && (
-        <Card className="bg-slate-50">
-          <CardContent className="pt-12 pb-12 text-center text-slate-500">Loading questionnaires…</CardContent>
-        </Card>
-      )}
+      {loading && <div role="status" className="h-52 animate-pulse rounded-3xl bg-slate-200 p-6 text-sm text-slate-700">Loading questionnaires…</div>}
 
       {!loading && !fetchError && availableProducts.length > 0 && (
         <section aria-labelledby="tasting-box-heading">
-          <div className="mb-3 flex items-end justify-between gap-4">
-          <h2 id="tasting-box-heading" className="flex items-center gap-2 text-lg font-bold text-slate-900">
-            <PackageCheck className="size-6 text-slate-500" />
-            Assigned tasting tasks
-          </h2>
-          <p className="text-xs text-slate-500">Complete top to bottom</p>
-          </div>
-          <ol className="overflow-hidden rounded-lg border border-slate-200 bg-white divide-y divide-slate-200">
+          <h2 id="tasting-box-heading" className="mb-3 text-lg font-bold">Assigned tasting tasks</h2>
+          <ol className="space-y-3">
             {availableProducts.map((product, index) => {
               const serving = positions.get(product.id);
               const samples = product.isMultiSample ? triangleSamples(product, userId) : undefined;
               const blocked = serving?.blocked || (samples && !samples.length ? 'Check the sample codes with your researcher.' : '');
               const summary = taskSummary(samples ? {...product, samples} : product);
-              return (
-              <li key={product.id} className="p-4 sm:p-5">
-                <div className="flex items-start gap-3">
-                  <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-slate-900 text-sm font-bold text-white">{index + 1}</span>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2"><h3 className="sample-code font-bold text-slate-950">{summary.label}</h3>{product.blinded && <Badge variant="outline" className="border-slate-300 text-xs text-slate-700">Coded</Badge>}</div>
-                    <p className="sample-code mt-1 text-sm font-semibold text-slate-700">{serving?.position ? 'Sample ' + serving.position + ' of ' + serving.codes.length + ' · Find ' + serving.codes[serving.position - 1]
-                      : samples?.length ? 'Score in order · ' + samples.map(s => s.code).join(' → ') : 'Find: ' + summary.sampleCue}</p>
-                    <p className="mt-1 text-sm leading-5 text-slate-600">{summary.taskType} · {summary.estimate}{product.isMultiSample && product.samples?.length ? ' · Keep all coded servings together' : ''}</p>
+              const draft = readDraft((product.isMultiSample?'multi_':'')+'qs_draft_'+userId+'_'+product.id) as (Scores & {currentStep?:string;currentSampleIndex?:number})|null;
+              const answers = draft ?? blankAnswers();
+              const intensity = product.isMultiSample && !answers.selectedCata.length ? (product.customAttributes || getDefaultCataAttributes(product.category)).slice(0,8) : answers.selectedCata;
+              const questions = buildQuestions(product.surveySections??DEFAULT_SURVEY_SECTIONS,answers,intensity);
+              const started = draft && (draft.cursor || draft.currentStep || questions.some(q=>q.answered));
+              const rating = !product.isMultiSample || !draft?.currentStep || draft.currentStep==='sample';
+              const code = samples ? samples[draft?.currentSampleIndex??0]?.code : serving?.position?serving.codes[serving.position-1]:product.blinded?product.blindCode:'';
+              const primary = index===0 && !blocked;
+              const link = started ? (product.isMultiSample?'/multi-sample/':'/questionnaire/')+product.id : summary.route;
+              return <li key={product.id} className={'rounded-2xl border p-4 sm:p-6 '+(primary?'border-emerald-200 bg-gradient-to-br from-emerald-50 to-white':'border-slate-200 bg-white')}>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-bold uppercase tracking-widest text-slate-700">{serving?.position?'Sample '+serving.position+' of '+serving.codes.length:'Task '+(index+1)+' of '+availableProducts.length}</span>
+                  <span className="flex items-center gap-2 text-sm font-semibold text-slate-700">{blocked?<><LockKeyhole className="size-4"/>Locked</>:started?'In progress':'Ready'}</span>
+                </div>
+                <div className="mt-3 flex flex-col items-center gap-4 sm:flex-row-reverse">
+                  {primary && rating && code && code.length<=5 && <SampleCup code={code}/>}
+                  <div className="w-full min-w-0 flex-1 space-y-2">
+                    <h3 className="sample-code text-xl font-bold [overflow-wrap:anywhere]">{summary.label}</h3>
+                    {!product.blinded && !samples && summary.sampleCue !== summary.label && <p className="sample-code font-medium">{summary.sampleCue}</p>}
+                    {samples?.length ? <p className="sample-code font-semibold">Score in order · {samples.map(s=>s.code).join(' → ')}</p> : null}
+                    <p className="text-sm text-slate-600">{summary.taskType} · {summary.estimate}{samples?' · Keep all servings together':''}</p>
+                    {!blocked && rating && <AnswerProgress questions={questions}/>}
+                    {started && !blocked && <p className="text-sm font-medium text-emerald-800">Draft saved in this tab{samples && rating?' · Serving '+((draft?.currentSampleIndex??0)+1)+' of 3':''}</p>}
                   </div>
                 </div>
-                {blocked ? <p className="mt-3 rounded-md bg-slate-50 p-3 text-sm text-slate-600">{blocked}</p> :
-                <Button asChild className={`mt-4 h-11 w-full ${index === 0 ? 'bg-slate-900 hover:bg-slate-800' : 'bg-white text-slate-800 border border-slate-300 hover:bg-slate-50'}`}><Link to={summary.route}>{product.isMultiSample ? <Layers className="size-4" /> : <ClipboardList className="size-4" />}{index === 0 ? 'Start this task' : `Open task ${index + 1}`}</Link></Button>}
-              </li>
-              );
+                {blocked ? <p className="mt-3 text-sm font-medium text-slate-700">{blocked}</p> :
+                <Button asChild variant={primary?'default':'outline'} className="mt-4 h-12 w-full rounded-xl"><Link to={link}>{started?'Resume tasting':index===0?'Start this task':'Open task '+(index+1)}<ArrowRight className="size-4"/></Link></Button>}
+              </li>;
             })}
           </ol>
+          <p className="mt-4 flex items-start gap-2 text-sm text-slate-600"><Info className="size-4 shrink-0"/>Follow the assigned order and match each sample code before tasting.</p>
         </section>
       )}
 
