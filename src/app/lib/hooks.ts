@@ -157,8 +157,8 @@ export function tweakDiagnosisQueryOptions(request: TweakDiagnosisRequest) {
   }
 }
 
-export function useProducts(enabled = true) {
-  return useQuery({ queryKey: queryKeys.products, queryFn: fetchProducts, enabled })
+export function useProducts(enabled = true, poll = false) {
+  return useQuery({ queryKey: queryKeys.products, queryFn: fetchProducts, enabled, refetchInterval:poll?30_000:false })
 }
 
 export function useActiveProducts(enabled = true) {
@@ -404,10 +404,11 @@ export function usePanelistReliability() {
   return useQuery({ queryKey: queryKeys.panelistReliability, queryFn: fetchPanelistReliability })
 }
 
-export function useAllResponses() {
+export function useAllResponses(poll = false) {
   return useQuery({
     queryKey: queryKeys.allResponses,
     queryFn: () => fetchAllResponses(),
+    refetchInterval:poll?30_000:false,
     // Responses must stay fresh for decisions, but remounting adjacent
     // workflow screens should not repeatedly download the same large payload.
     staleTime: 15_000,

@@ -155,6 +155,10 @@ export function MainLayout() {
     navigate('/');
   };
 
+  const focusedTasting = user?.role === 'panelist' && /^\/(questionnaire|multi-sample)\//.test(location.pathname)
+    && (!(workspaceSettings?.requirePanelistConsent ?? true) || !!user.consentAcceptedAt);
+  if (focusedTasting) return <main className="tenant-brand-surface min-h-screen bg-slate-50 px-2 py-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6"><Outlet key={location.pathname}/></main>;
+
   return (
     <div className="tenant-brand-surface min-h-screen">
       <header ref={header} className="sticky top-0 z-50 border-b border-[var(--brand-border)] bg-white">

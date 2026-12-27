@@ -21,12 +21,14 @@ export function SampleAllergenDeclarationEditor({
   sourceIngredientStatement = '',
   suggestedAllergens = [],
   compact = false,
+  onEditingChange,
 }: {
   target: SampleEligibilityTarget;
   sampleName: string;
   sourceIngredientStatement?: string;
   suggestedAllergens?: AllergenCode[];
   compact?: boolean;
+  onEditingChange?: (editing:boolean)=>void;
 }) {
   const { data: declaration, isLoading } = useSampleAllergenDeclaration(target);
   const saveDeclaration = useSaveSampleAllergenDeclaration(target);
@@ -40,6 +42,7 @@ export function SampleAllergenDeclarationEditor({
       sourceIngredientStatement={sourceIngredientStatement}
       suggestedAllergens={suggestedAllergens}
       compact={compact}
+      onEditingChange={onEditingChange}
       declaration={declaration}
       formId={target.productId ?? target.formulationVersionId ?? 'sample'}
       saveDeclaration={input => saveDeclaration.mutateAsync({ ...target, ...input })}

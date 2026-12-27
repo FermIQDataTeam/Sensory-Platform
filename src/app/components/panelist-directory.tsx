@@ -43,7 +43,12 @@ function householdLabel(panelist: PanelistInfo) {
     : 'Household size not provided';
 }
 
-export function PanelistDirectory({ panelists }: { panelists: PanelistInfo[] }) {
+export function PanelistDirectory({ panelists, progress, selected, onSelect }: {
+  panelists: PanelistInfo[];
+  progress: Map<string, { done: number; total: number }>;
+  selected: string[];
+  onSelect: (ids:string[])=>void;
+}) {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<DirectoryFilter>('all');
   const [selectedSafety, setSelectedSafety] = useState<PanelistInfo | null>(null);
@@ -69,14 +74,8 @@ export function PanelistDirectory({ panelists }: { panelists: PanelistInfo[] }) 
     ].some(value => value?.toLowerCase().includes(normalizedQuery));
   }), [filter, normalizedQuery, panelists]);
 
-  const summary = panelists.reduce((counts, panelist) => {
-    const readiness = panelistReadiness(panelist);
-    counts.total += 1;
-    if (readiness === 'ready') counts.ready += 1;
-    else if (readiness === 'inactive') counts.inactive += 1;
-    else counts.action += 1;
-    return counts;
-  }, { total: 0, ready: 0, action: 0, inactive: 0 });
+  const selectable = rows.filter(row=>row.status==='active').map(p=>p.id);
+  const allSelected = selectable.length>0 && selectable.every(id=>selected.includes(id));
 
   const changeStatus = async () => {
     if (!statusTarget) return;
@@ -103,20 +102,19 @@ export function PanelistDirectory({ panelists }: { panelists: PanelistInfo[] }) 
           <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
             <div>
               <CardTitle className="flex items-center gap-2 text-base"><Users className="size-4 text-slate-500" aria-hidden />Panelist directory</CardTitle>
-              <p className="mt-1 max-w-[70ch] text-sm leading-6 text-slate-600">Review onboarding, research demographics, delivery readiness, and participation. Exact allergy declarations remain behind logged access.</p>
+              <p className="mt-1 max-w-[70ch] text-sm leading-6 text-slate-600">Expand a profile to review delivery and safety details. Access to allergy declarations is logged.</p>
             </div>
-            <dl className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
-              <div><dt className="text-xs text-slate-500">Total</dt><dd className="font-semibold text-slate-950">{summary.total}</dd></div>
-              <div><dt className="text-xs text-slate-500">Ready</dt><dd className="font-semibold text-emerald-700">{summary.ready}</dd></div>
-              <div><dt className="text-xs text-slate-500">Needs action</dt><dd className="font-semibold text-amber-800">{summary.action}</dd></div>
-              <div><dt className="text-xs text-slate-500">Inactive</dt><dd className="font-semibold text-slate-700">{summary.inactive}</dd></div>
-            </dl>
+            <label className="flex min-h-11 shrink-0 items-center gap-2 text-sm font-medium">
+              <input type="checkbox" className="size-4" checked={allSelected} disabled={!selectable.length}
+                onChange={()=>onSelect(allSelected?selected.filter(id=>!selectable.includes(id)):[...new Set([...selected,...selectable])])}/>
+              Select active ({selectable.length})
+            </label>
           </div>
 
           <div className="flex flex-col gap-2 sm:flex-row">
             <div className="relative min-w-0 flex-1">
               <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-500" aria-hidden />
-              <Input value={query} onChange={event => setQuery(event.target.value)} className="pl-9" placeholder="Search name, ID, region, or dietary pattern" aria-label="Search panelists" />
+              <Input value={query} onChange={event => setQuery(event.target.value)} className="pl-9" placeholder="Search panelists" aria-label="Search panelists" />
             </div>
             <Select value={filter} onValueChange={value => setFilter(value as DirectoryFilter)}>
               <SelectTrigger className="w-full sm:w-52" aria-label="Filter panelists by readiness"><SelectValue /></SelectTrigger>
@@ -155,15 +153,23 @@ export function PanelistDirectory({ panelists }: { panelists: PanelistInfo[] }) 
             <div className="divide-y divide-slate-200 border-y border-slate-200">
               {rows.map(panelist => {
                 const readiness = panelistReadiness(panelist);
+                const assignment = progress.get(panelist.id);
                 return (
-                  <article key={panelist.id} className="py-5">
+                  <article key={panelist.id} className="flex items-start gap-3 py-3">
+                    <label className="grid min-h-11 w-6 shrink-0 place-items-center">
+                      <input type="checkbox" aria-label={'Select '+panelist.name} className="size-4" checked={selected.includes(panelist.id)}
+                        disabled={panelist.status!=='active'}
+                        onChange={e=>onSelect(e.target.checked?[...selected,panelist.id]:selected.filter(id=>id!==panelist.id))}/>
+                    </label>
+                    <details className="min-w-0 flex-1">
+                      <summary className="cursor-pointer py-2 text-sm font-semibold [overflow-wrap:anywhere]">
+                        {panelist.name} · {panelist.panelistId??'No ID'}{' '}
+                        <Badge variant="outline" className={readinessStyle(readiness)}>{panelistReadinessLabel(readiness)}</Badge>
+                        {assignment&&<span className="ml-1 inline-block text-slate-600">{assignment.done} / {assignment.total} completed</span>}
+                      </summary>
                     <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
                       <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="text-sm font-semibold text-slate-950">{panelist.name}</h3>
-                          <Badge variant="outline" className={readinessStyle(readiness)}>{panelistReadinessLabel(readiness)}</Badge>
-                        </div>
-                        <p className="mt-1 truncate text-xs text-slate-500">{[panelist.panelistId ?? 'No panelist ID', panelist.email].filter(Boolean).join(' · ')}</p>
+                        <p className="mt-1 break-all text-xs text-slate-500">{[panelist.panelistId ?? 'No panelist ID', panelist.email].filter(Boolean).join(' · ')}</p>
                       </div>
                       <div className="flex flex-wrap gap-2">
                         <Button type="button" size="sm" variant="outline" onClick={() => setSelectedSafety(panelist)}><ShieldCheck className="size-3.5 text-emerald-700" aria-hidden />Safety declaration</Button>
@@ -194,6 +200,7 @@ export function PanelistDirectory({ panelists }: { panelists: PanelistInfo[] }) 
                         <Button type="button" size="sm" variant="ghost" onClick={() => setStatusTarget(null)}>Cancel</Button>
                       </div>
                     )}
+                    </details>
                   </article>
                 );
               })}

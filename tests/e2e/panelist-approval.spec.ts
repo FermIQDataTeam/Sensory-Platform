@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 // Browser contract test. Only the disposable Supabase suite creates real users.
-test('panelist signup stays pending until the admin reviews it', async ({ page }) => {
+for (const bulk of [true, false]) test('panelist signup stays pending until the admin reviews it ' + (bulk ? 'in a batch' : 'individually'), async ({ page }) => {
   const application = { id: '22222222-2222-4222-8222-222222222222', name: 'Test Taster', email: 'panel@example.invalid' };
   const admin = { id: '33333333-3333-4333-8333-333333333333', name: 'Test Reviewer', email: 'review@example.invalid' };
   const org = { id: '11111111-1111-1111-1111-111111111111', slug: 'nfi', status: 'active' };
@@ -75,7 +75,14 @@ test('panelist signup stays pending until the admin reviews it', async ({ page }
   await login(admin.email);
   const queue = page.getByRole('region', { name: 'Panelist applications' });
   await expect(queue.getByText(application.email)).toBeVisible();
-  await queue.getByRole('button', { name: 'Approve' }).click();
+  if (bulk) {
+    await queue.getByRole('checkbox',{name:'Select all pending applications'}).check();
+    await queue.getByRole('button',{name:'Approve selected (1)'}).click();
+    expect(approved).toBe(false);
+    await queue.getByRole('button',{name:'Confirm approval'}).click();
+  } else {
+    await queue.getByRole('button', { name: 'Approve', exact: true }).click();
+  }
   await expect(queue.getByText(/can now sign in/)).toBeVisible();
   await expect(queue.getByText(application.email)).toHaveCount(0);
   expect(approved).toBe(true);
@@ -96,10 +103,10 @@ test('panelist signup stays pending until the admin reviews it', async ({ page }
   await page.getByRole('link', { name: 'Start this task' }).click();
   await page.getByRole('button', { name: 'Start Questionnaire' }).click();
   await page.getByRole('button', { name: 'Begin Evaluation' }).click();
-  const scores = page.getByRole('slider');
-  await expect(scores.first()).toBeVisible();
-  for (const slider of await scores.all()) await slider.press('End');
-  await page.getByRole('button', { name: 'Next' }).click();
+  for (let i = 0; i < 5; i++) {
+    await page.getByRole('button', { name: '9 Like extremely' }).click();
+    await page.getByRole('button', { name: i === 4 ? 'Review answers' : 'Continue', exact: true }).click();
+  }
   await page.getByRole('button', { name: 'Submit Questionnaire' }).click();
   await expect(page.getByText('Response submitted', { exact: true })).toBeVisible();
   expect(submissions).toHaveLength(1);

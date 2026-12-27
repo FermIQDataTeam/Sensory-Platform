@@ -1,7 +1,9 @@
+import { PanelistApplications } from './panelist-applications';
+import { PanelWorkspace } from './panel-workspace';
 import { conceptSurveysVisible, generationVisible } from '../lib/generation-ui';
 import { useMemo, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Link, useNavigate, useSearchParams } from 'react-router';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
@@ -41,7 +43,6 @@ import {
 } from 'lucide-react';
 import { Alert, AlertDescription } from './ui/alert';
 import { Progress } from './ui/progress';
-import { PanelistPerformancePanel } from './panelist-performance';
 import { formatFoodTypeLabel } from '../lib/food-intelligence';
 import { notifyPanelistsOfSurveys } from '../lib/database';
 import { filterAssignablePanelists } from '../lib/assignments';
@@ -54,9 +55,6 @@ import {
 } from '../lib/studies';
 import { generateBlindCode, isValidBlindCode, withBlindSampleCodes } from '../lib/blind-study';
 import { WorkflowPageHeader } from './workflow-page-header';
-import { PanelistApplications } from './panelist-applications';
-import { PanelistInviteForm } from './panelist-invite-form';
-import { PanelistDirectory } from './panelist-directory';
 import { ServingPlan } from './serving-plan';
 import { designOf, makeDesign, servingCode, withTriangleDesign, type OrderMethod } from '../lib/serving-order';
 import { ImportedSurveyBatchConfiguration } from './imported-survey-batch-configuration';
@@ -152,9 +150,14 @@ export function AdminConfig({
       ? 'panelists'
       : 'products';
   const [activeTab, setActiveTab] = useState<AdminTab>(initialTab);
-  const { data: products = [] } = useProducts();
-  const { data: panelists = [] } = usePanelists();
-  const { data: allResponses = [] } = useAllResponses();
+  const {projectId: routeProjectId} = useParams();
+  const polling = activeTab==='panelists' || isResponsesMode;
+  const productQuery = useProducts(true,polling);
+  const panelQuery = usePanelists();
+  const responseQuery = useAllResponses(polling);
+  const { data:products=[] } = productQuery;
+  const panelists = panelQuery.data ?? [];
+  const { data:allResponses=[] } = responseQuery;
   const { data: importBatches = [] } = useImportBatches(activeTab === 'products' || activeTab === 'imports');
   const { data: conceptStudies = [] } = useStudyConceptTests();
   const { data: conceptResponseCounts = {} } = useConceptResponseCounts();
@@ -189,6 +192,7 @@ export function AdminConfig({
   const [customAttributes, setCustomAttributes] = useState<string[]>([]);
   const [surveySections, setSurveySections] = useState<SurveySection[]>(DEFAULT_SURVEY_SECTIONS);
   const [orderMethod, setOrderMethod] = useState<OrderMethod>('williams');
+  const [additions,setAdditions]=useState<string[]>([]);
   const [setIds, setSetIds] = useState<string[]>([]);
   const [manualSet, setManualSet] = useState<Product[] | null>(null);
   const [draftPanelistIds, setDraftPanelistIds] = useState<string[]>([]);
@@ -229,7 +233,8 @@ export function AdminConfig({
       setCustomAttributes(product?.customAttributes || getDefaultCataAttributes(product?.category ?? ''));
       setSurveySections(product?.surveySections ?? DEFAULT_SURVEY_SECTIONS);
       setOrderMethod(designOf(product)?.method ?? 'williams');
-      setDraftPanelistIds(product?.assignedPanelistIds ?? []);
+      setDraftPanelistIds([...new Set([...(product?.assignedPanelistIds ?? []), ...additions])]);
+      setAdditions([]);
     }
   }
 
@@ -683,14 +688,14 @@ export function AdminConfig({
 
   return (
     <div className="space-y-6">
-      <WorkflowPageHeader
+      {activeTab!=='panelists' && <WorkflowPageHeader
         title={isResponsesMode ? 'Responses' : isPanelistsMode ? 'Panelists' : 'Studies'}
         description={isResponsesMode
           ? 'Track fielding progress, response targets, and blockers before insights are used for decision review.'
           : isPanelistsMode
             ? 'Invite panelists and track required research, safety, consent, and delivery-profile completion before study assignment.'
           : 'Create, configure, launch, and review product sensory studies and triangle tests.'}
-      />
+      />}
 
       {secondaryNavigation}
 
@@ -775,9 +780,6 @@ export function AdminConfig({
         </div>
         <Button className="mt-3" disabled={selectedSingles.length < 2} onClick={() => setManualSet(selectedSingles)}>Configure {selectedSingles.length} surveys</Button>
       </details>}
-      {manualSet && <ImportedSurveyBatchConfiguration manual products={manualSet} batchName="Tasting set"
-        onClose={() => setManualSet(null)} onAssigned={() => {setSetIds([]); setManualSet(null); setShowSuccess(true);}} />}
-
       {!isResponsesMode && batchesAwaitingSurveySetup.length > 0 && (
         <section className="rounded-lg border border-blue-200 bg-blue-50 p-4" aria-labelledby="imports-awaiting-surveys-heading">
           <div className="flex items-start gap-3">
@@ -1066,7 +1068,38 @@ export function AdminConfig({
         </AlertDialogContent>
       </AlertDialog>
 
+      {batchSurveySetup && batchSurveyProducts.length > 0 && (
+        <ImportedSurveyBatchConfiguration
+          key={batchSurveySetup.id}
+          batchName={batchSurveySetup.projectName ?? batchSurveySetup.fileName.replace(/\.csv$/i, '')}
+          products={batchSurveyProducts}
+          onClose={() => {
+            setBatchSurveySetupId(null);
+            if (searchParams.has('batchSurveySetup')) {
+              const nextParams = new URLSearchParams(searchParams);
+              nextParams.delete('batchSurveySetup');
+              setSearchParams(nextParams, { replace: true });
+            }
+          }}
+          onAssigned={() => {
+            setBatchSurveySetupId(null);
+            const nextParams = new URLSearchParams(searchParams);
+            nextParams.delete('batchSurveySetup');
+            setSearchParams(nextParams, { replace: true });
+            setShowSuccess(true);
+            setTimeout(() => setShowSuccess(false), 3000);
+          }}
+        />
+      )}
+
+      </> /* end products tab */}
+
+      {manualSet && <ImportedSurveyBatchConfiguration manual products={manualSet} batchName="Tasting set" initialPanelistIds={additions}
+        onClose={() => {setManualSet(null);setAdditions([]);}} onAssigned={() => {setSetIds([]);setManualSet(null);setAdditions([]);setShowSuccess(true);}} />}
       <SurveyConfigurationSheet
+        key={selectedProduct??'none'}
+        saved={showSuccess}
+        error={mutationError}
         product={selectedProductRecord}
         servingPlan={ids => {
           const p = selectedProductRecord;
@@ -1113,53 +1146,20 @@ export function AdminConfig({
         saving={updateProductMutation.isPending || updateProductAssignmentsMutation.isPending}
       />
 
-      {batchSurveySetup && batchSurveyProducts.length > 0 && (
-        <ImportedSurveyBatchConfiguration
-          key={batchSurveySetup.id}
-          batchName={batchSurveySetup.projectName ?? batchSurveySetup.fileName.replace(/\.csv$/i, '')}
-          products={batchSurveyProducts}
-          onClose={() => {
-            setBatchSurveySetupId(null);
-            if (searchParams.has('batchSurveySetup')) {
-              const nextParams = new URLSearchParams(searchParams);
-              nextParams.delete('batchSurveySetup');
-              setSearchParams(nextParams, { replace: true });
-            }
-          }}
-          onAssigned={() => {
-            setBatchSurveySetupId(null);
-            const nextParams = new URLSearchParams(searchParams);
-            nextParams.delete('batchSurveySetup');
-            setSearchParams(nextParams, { replace: true });
-            setShowSuccess(true);
-            setTimeout(() => setShowSuccess(false), 3000);
-          }}
-        />
-      )}
-
-      </> /* end products tab */}
-
       {/* ── Panelists tab ── */}
-      {activeTab === 'panelists' && <>
-
-      <PanelistApplications />
-      <PanelistInviteForm />
-
-      {panelists.length === 0 ? (
-        <Card>
-          <CardContent className="py-12 text-center text-slate-500">
-            <Users className="size-10 mx-auto mb-2 opacity-30" />
-            <p className="text-sm">No panelists registered yet.</p>
-          </CardContent>
-        </Card>
-      ) : (
-        <PanelistDirectory panelists={panelists} />
-      )}
-
-      <PanelistPerformancePanel />
-
-      </> /* end panelists tab */}
-
+      {activeTab === 'panelists' && <PanelWorkspace
+        applications={<PanelistApplications />}
+        key={routeProjectId??'admin'}
+        products={products.filter(p=>p.status!=='archived' && (!routeProjectId || p.projectId===routeProjectId))}
+        panelists={panelists} responses={allResponses}
+        configure={(id,ids=[])=>{setMutationError("");setAdditions(ids);setSelectedProduct(id);}}
+        configureSet={(items,ids)=>{setAdditions(ids);setManualSet(items);}}
+        loading={productQuery.isLoading||panelQuery.isLoading||responseQuery.isLoading}
+        failed={productQuery.isError||panelQuery.isError||responseQuery.isError}
+        fetching={productQuery.isFetching||panelQuery.isFetching||responseQuery.isFetching}
+        updated={responseQuery.dataUpdatedAt}
+        refresh={()=>void Promise.all([productQuery.refetch(),panelQuery.refetch(),responseQuery.refetch()])}
+      />}
 
       {/* ── Imports tab ── */}
       {activeTab === 'imports' && (
