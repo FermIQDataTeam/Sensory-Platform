@@ -15,11 +15,12 @@ import { resolveWorkspaceBrandIdentity } from '../lib/nfi-brand';
 import { getTenantSlug } from '../lib/tenant';
 
 interface Props {
+  panelist?: boolean;
   onBack: () => void;
   branding?: LoginBranding;
 }
 
-export function SignupPage({ onBack, branding }: Props) {
+export function SignupPage({ panelist = false, onBack, branding }: Props) {
   const tenantSlug = getTenantSlug();
   const brandIdentity = resolveWorkspaceBrandIdentity({
     ...branding,
@@ -57,9 +58,10 @@ export function SignupPage({ onBack, branding }: Props) {
     return msg;
   }
 
-  usePageTitle('Request workspace access');
+  usePageTitle(panelist ? 'Panelist signup' : 'Request workspace access');
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (loading) return;
     setError('');
     if (!name.trim()) { setError('Enter your full name.'); return; }
     if (!consentGiven) { setError('You must agree to the data processing terms to request access.'); return; }
@@ -67,10 +69,8 @@ export function SignupPage({ onBack, branding }: Props) {
     if (pwError) { setError(pwError); return; }
     setLoading(true);
 
-    // Strict company-email policy: the email's domain must be registered to a
-    // workspace, otherwise the account would be created org-less and unusable.
     try {
-      const domainRecognized = await emailDomainHasWorkspace(email.trim());
+      const domainRecognized = panelist || await emailDomainHasWorkspace(email.trim());
       if (!domainRecognized) {
         setError("This email domain isn't linked to a company workspace. Use your company email address, or ask an existing admin for help.");
         setLoading(false);
@@ -83,11 +83,11 @@ export function SignupPage({ onBack, branding }: Props) {
     }
 
     // Workspace access requests do not constitute consent to sensory research.
-    const { error: signUpError } = await supabase.auth.signUp({
+    const { data, error: signUpError } = await supabase.auth.signUp({
       email: email.trim(),
       password,
       options: {
-        data: {
+        data: panelist ? { name: name.trim(), account_type: 'panelist_application' } : {
           name: name.trim(),
           workspace_terms_accepted_at: new Date().toISOString(),
         },
@@ -97,6 +97,11 @@ export function SignupPage({ onBack, branding }: Props) {
     if (signUpError) {
       setError(mapSignupError(signUpError.message));
       setLoading(false);
+      return;
+    }
+
+    if (panelist && data.session) {
+      onBack();
       return;
     }
 
@@ -112,9 +117,13 @@ export function SignupPage({ onBack, branding }: Props) {
             <CardContent className="pt-8 pb-8 text-center space-y-4">
               <CheckCircle2 className="size-16 text-emerald-600 mx-auto" />
               <h2 className="text-2xl font-bold text-slate-900">Request sent</h2>
-              <p className="text-slate-700">Your company email is recognized. An existing admin needs to approve your access before you can enter the workspace.</p>
+              <p className="text-slate-700">
+                {panelist
+                  ? 'Check your inbox for a confirmation link. Once an admin approves your application, sign in to complete your panelist profile.'
+                  : 'Your company email is recognized. An existing admin needs to approve your access before you can enter the workspace.'}
+              </p>
               <Button onClick={onBack} className="tenant-auth-primary min-h-11 w-full">
-                Sign In
+                Sign in
               </Button>
             </CardContent>
           </Card>
@@ -147,8 +156,10 @@ export function SignupPage({ onBack, branding }: Props) {
                 />
               </div>
               <div>
-                <CardTitle className="text-2xl">Request workspace access</CardTitle>
-                <p className="text-sm text-slate-700">Use your company email. An administrator will review your request.</p>
+                <CardTitle className="text-2xl">{panelist ? 'Panelist signup' : 'Request workspace access'}</CardTitle>
+                <p className="mt-1 text-sm text-slate-700">
+                  {panelist ? 'No invitation or box code needed. An admin will review your application.' : 'Use your company email. An administrator will review your request.'}
+                </p>
               </div>
             </div>
           </CardHeader>
@@ -157,7 +168,7 @@ export function SignupPage({ onBack, branding }: Props) {
               <div className="space-y-2">
                 <Label htmlFor="name">Full Name</Label>
                 <Input
-                  id="name" autoComplete="name"
+                  id="name" autoComplete="name" maxLength={120}
                   type="text"
                   placeholder="Your full name"
                   value={name}
@@ -166,11 +177,11 @@ export function SignupPage({ onBack, branding }: Props) {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="email">Company email</Label>
+                <Label htmlFor="email">{panelist ? 'Email' : 'Company email'}</Label>
                 <Input
                   id="email" autoComplete="email"
                   type="email"
-                  placeholder="you@company.com"
+                  placeholder={panelist ? 'you@example.com' : 'you@company.com'}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
@@ -190,9 +201,9 @@ export function SignupPage({ onBack, branding }: Props) {
                 <p className="text-sm text-slate-600">Use at least 8 characters, one uppercase letter and one number.</p>
               </div>
               <div className="tenant-brand-soft space-y-2 rounded-lg border border-[var(--brand-border)] p-3">
-                <p className="text-sm text-slate-700 font-medium">Workspace access terms</p>
+                <p className="text-sm text-slate-700 font-medium">{panelist ? 'Panelist application' : 'Workspace access terms'}</p>
                 <p className="text-sm text-slate-600">
-                  Your name and email will be stored so an existing admin can review your workspace access request.
+                  Your name and email will be stored so an admin can review your {panelist ? 'panelist application' : 'workspace access request'}.
                 </p>
                 <label className="flex items-start gap-2 cursor-pointer">
                   <input
@@ -221,7 +232,7 @@ export function SignupPage({ onBack, branding }: Props) {
                 className="tenant-auth-primary min-h-11 w-full"
                 disabled={loading || !consentGiven}
               >
-                {loading ? 'Sending request…' : 'Request workspace access'}
+                {loading ? 'Sending request…' : panelist ? 'Submit application' : 'Request workspace access'}
               </Button>
               <button
                 type="button"

@@ -1,3 +1,4 @@
+import { PanelistApplications } from './panelist-applications';
 import { PanelWorkspace } from './panel-workspace';
 import { conceptSurveysVisible } from '../lib/generation-ui';
 import { lazy, Suspense, useMemo, useState } from 'react';
@@ -952,6 +953,7 @@ export function AdminConfig({
 
       {/* ── Panelists tab ── */}
       {activeTab === 'panelists' && <PanelWorkspace initialStudy={progressId || searchParams.get('progress') || ''}
+        applications={<PanelistApplications />}
         key={routeProjectId??'admin'}
         products={products.filter(p=>p.status!=='archived' && (!routeProjectId || p.projectId===routeProjectId))}
         panelists={panelists} responses={allResponses}
