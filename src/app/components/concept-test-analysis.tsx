@@ -127,7 +127,7 @@ export function ConceptTestAnalysis({ projectTests, minimumResponses = 12 }: {
                   }`}
                 >
                   <div className={`truncate text-sm font-bold ${isSelected ? 'text-blue-950' : 'text-slate-900'}`}>{test.name}</div>
-                  <div className="mt-1 flex items-center justify-between gap-2 text-[11px] text-slate-500">
+                  <div className="mt-1 flex items-center justify-between gap-2 text-xs text-slate-500">
                     <span className="truncate">{test.category}</span>
                     <span className="shrink-0 capitalize">{test.status}</span>
                   </div>
@@ -558,7 +558,7 @@ function QuestionResultCard({
       <CardContent className="pt-4 pb-4">
         <div className="flex items-start justify-between gap-2 mb-3">
           <p className="text-sm font-semibold text-slate-900 leading-snug">{question.text}</p>
-          <span className="text-[11px] font-medium text-slate-500 bg-slate-50 px-2 py-0.5 rounded-full flex-shrink-0">
+          <span className="text-xs font-medium text-slate-500 bg-slate-50 px-2 py-0.5 rounded-full flex-shrink-0">
             {n} response{n !== 1 ? 's' : ''}
           </span>
         </div>
@@ -851,7 +851,7 @@ function ImageChoiceResults({ answers, images, imagePairs, conceptName, evidence
                 </span>
               )}
               <div className="absolute inset-x-0 bottom-0 bg-slate-950/75 px-1.5 py-1">
-                <div className="flex items-center justify-between text-[11px] font-semibold text-white">
+                <div className="flex items-center justify-between text-xs font-semibold text-white">
                   <span>Option {index + 1}</span>
                   <span>{count} vote{count !== 1 ? 's' : ''} ({pct}%)</span>
                 </div>

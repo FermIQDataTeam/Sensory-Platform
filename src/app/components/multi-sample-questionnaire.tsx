@@ -10,7 +10,6 @@ import {
   fetchProduct,
   fetchLatestUserResponse,
   insertResponseBatch,
-  markPanelistKitSubmitted,
 } from '../lib/database';
 import { AlertCircle, CheckCircle2, ChevronRight } from 'lucide-react';
 import { Alert, AlertDescription } from './ui/alert';
@@ -19,8 +18,7 @@ import { getBlindStudyCategoryLabel, getBlindStudyDisplayName } from '../lib/bli
 import { triangleSamples } from '../lib/serving-order';
 import { isPanelistAssignedToProduct } from '../lib/assignments';
 import { useScrollToTop } from '../lib/use-scroll-to-top';
-import { queryClient } from '../lib/query-client';
-import { queryKeys } from '../lib/hooks';
+import { finishTasting } from '../lib/finish-tasting';
 import { DEFAULT_SURVEY_SECTIONS } from '../lib/survey-sections';
 import {
   PanelistSubmissionSuccess,
@@ -86,7 +84,7 @@ export function MultiSampleQuestionnaire() {
       .then(setProduct)
       .catch(() =>
         setProductError(
-          'This study could not be loaded. Check your connection, or return to your task list and try again.',
+          'This study could not be loaded. Check your connection, or return to your tasting inbox and try again.',
         ),
       )
       .finally(() => setProductLoading(false));
@@ -348,30 +346,7 @@ export function MultiSampleQuestionnaire() {
           comments: response.comments,
         })),
       );
-      try {
-        const kitToken = sessionStorage.getItem(`panelist_kit_token_${productId}`);
-        const manualCode = sessionStorage.getItem(`panelist_kit_manual_code_${productId}`);
-        if (kitToken || manualCode) {
-          try {
-            await markPanelistKitSubmitted({ token: kitToken, manualCode });
-            sessionStorage.removeItem(`panelist_kit_token_${productId}`);
-            sessionStorage.removeItem(`panelist_kit_manual_code_${productId}`);
-          } catch {
-            setCompletionWarning(
-              'Your answers are saved, but the box status could not be updated. Keep the insert and tell the study team your box code.',
-            );
-          }
-        }
-      } catch {
-        setCompletionWarning(
-          'Answers saved. If using a tasting box, keep the insert and contact the study team to confirm its status.',
-        );
-      }
-      discardDraft(`multi_qs_draft_${user.id}_${productId}`);
-      void Promise.all([
-        queryClient.invalidateQueries({ queryKey: queryKeys.userResponses(user.id) }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.allResponses }),
-      ]);
+      setCompletionWarning(await finishTasting(user.id, productId, true));
       setCurrentStep('submitted');
     } catch (err) {
       setSubmitError(
@@ -383,7 +358,7 @@ export function MultiSampleQuestionnaire() {
   };
 
   if (productLoading) {
-    return <PanelistTaskLoading message="Loading your tasting task…" />;
+    return <PanelistTaskLoading message="Loading your tasting…" />;
   }
 
   if (completionCheckLoading) {
@@ -405,7 +380,7 @@ export function MultiSampleQuestionnaire() {
       <PanelistTaskUnavailable
         message={
           productError ||
-          'This tasting task is not available. Return to your task list or contact the study team.'
+          'This tasting is unavailable. Return to your tasting inbox or contact the study team.'
         }
         onBack={() => (preview ? preview.exit() : navigate('/panelist'))}
       />
@@ -535,7 +510,7 @@ export function MultiSampleQuestionnaire() {
             </div>
 
             <Button onClick={() => setCurrentStep('sample')} className="w-full text-base sm:text-lg py-6">
-              Begin Evaluation
+              Start rating
               <ChevronRight className="size-5 ml-2" />
             </Button>
           </CardContent>

@@ -80,7 +80,7 @@ export function InstrumentalBoxPlots({ axes, series, omittedCount = 0 }: {
                     </div>
                   </div>
                 ))}
-                <div className="ml-[6.75rem] flex justify-between text-[11px] tabular-nums text-slate-500">
+                <div className="ml-[6.75rem] flex justify-between text-xs tabular-nums text-slate-500">
                   <span>{withUnit(domainMinimum, axis.unit)}</span>
                   <span>{withUnit(domainMaximum, axis.unit)}</span>
                 </div>

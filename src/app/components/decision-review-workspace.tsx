@@ -172,7 +172,7 @@ function ThresholdTrack({ score, stopThreshold, goThreshold }: {
           className="absolute top-0 h-3 w-1 rounded-full bg-slate-950"
           style={{ left: `${marker}%`, transform: 'translateX(-50%)' }}
         />
-        <div className="mt-1 grid grid-cols-3 text-[10px] font-medium text-slate-500">
+        <div className="mt-1 grid grid-cols-3 text-xs font-medium text-slate-500">
           <span>STOP &lt; {stopThreshold}</span>
           <span className="text-center">TWEAK</span>
           <span className="text-right">GO ≥ {goThreshold}</span>
@@ -294,7 +294,7 @@ export function DecisionReviewWorkspace({
                   title={decision.sampleName}
                   meta={`ISSF ${decision.issfScore.toFixed(0)} · ${decision.confidenceScore.toFixed(0)}% evidence`}
                   badge={(
-                    <Badge className={`${badgeClass} shrink-0 border-0 text-[11px] shadow-none`}>
+                    <Badge className={`${badgeClass} shrink-0 border-0 text-xs shadow-none`}>
                       {decision.decision}
                     </Badge>
                   )}
@@ -371,7 +371,7 @@ export function DecisionReviewWorkspace({
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <p className="text-sm font-semibold text-slate-900">{criterion.label}</p>
-                        <Badge className={`${STATUS_STYLE[criterion.status]} border-0 px-1.5 py-0 text-[10px] leading-5 shadow-none`}>
+                        <Badge className={`${STATUS_STYLE[criterion.status]} border-0 px-1.5 py-0 text-xs leading-5 shadow-none`}>
                           {criterion.badgeLabel ?? statusBadgeLabel(criterion.status)}
                         </Badge>
                       </div>

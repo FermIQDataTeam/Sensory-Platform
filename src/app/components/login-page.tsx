@@ -1,3 +1,4 @@
+import { usePageTitle } from '../lib/use-page-title';
 import { useState, type CSSProperties } from 'react';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
@@ -86,6 +87,7 @@ export function LoginPage({ onSignup, branding }: Props) {
   const { login, loginWithGoogle, resetPassword, authNotice } = useAuth();
 
   const [resetMode, setResetMode] = useState(false);
+  usePageTitle(resetMode ? 'Reset password' : 'Sign in');
   const [resetEmail, setResetEmail] = useState('');
   const [resetSent, setResetSent] = useState(false);
   const [resetLoading, setResetLoading] = useState(false);
@@ -164,19 +166,14 @@ export function LoginPage({ onSignup, branding }: Props) {
             Sensory Intelligence Platform
           </p>
           <h1 className="mb-6 text-[2.625rem] font-semibold leading-[1.08] tracking-[-0.02em] text-white">
-            Turn sensory evidence into confident launch decisions.
+            Food research and tasting panels
           </h1>
-          <p className="max-w-[360px] text-base leading-7 text-white/60">
-            Manage lab data, study feedback and product decisions in one workspace.
+          <p className="max-w-[360px] text-base leading-7 text-white/80">
+            Plan studies, collect ratings and compare samples.
           </p>
         </div>
 
-        {/* Footer */}
-        <p className="max-w-[360px] text-sm leading-6 text-white/40">
-          {hasTenantBranding
-            ? 'Powered by New Food Innovation'
-            : 'Built for food teams turning research into market-ready decisions.'}
-        </p>
+        {hasTenantBranding && <p className="text-sm text-white/80">Powered by New Food Innovation</p>}
       </div>
 
       {/* Right panel — form */}
@@ -198,19 +195,19 @@ export function LoginPage({ onSignup, branding }: Props) {
               <>
                 <NfiLoginMark size={36} />
                 <div style={{ lineHeight: '1.22' }}>
-                  <div className="text-[11px] font-medium text-white/80">new</div>
-                  <div className="text-[11px] font-medium text-white/80">food</div>
-                  <div className="text-[11px] font-medium text-white/80">innovation</div>
+                  <div className="text-xs font-medium text-white/80">new</div>
+                  <div className="text-xs font-medium text-white/80">food</div>
+                  <div className="text-xs font-medium text-white/80">innovation</div>
                 </div>
               </>
             )}
           </div>
-          <span className="hidden text-xs font-medium uppercase tracking-[0.16em] text-white/38 sm:inline">
+          <span className="hidden text-xs font-medium uppercase tracking-[0.16em] text-white/80 sm:inline">
             Sensory Intelligence
           </span>
         </div>
 
-        <div className="flex flex-1 items-start justify-center px-6 pb-10 pt-16 sm:items-center sm:px-10 sm:py-10 lg:px-16">
+        <div className="flex flex-1 items-start justify-center px-6 pb-8 pt-8 sm:items-center sm:px-10 sm:py-10 lg:px-16">
         <div className="w-full max-w-[430px]">
           {resetMode ? (
             <>
@@ -243,7 +240,7 @@ export function LoginPage({ onSignup, branding }: Props) {
                       id="reset-email"
                       type="email"
                       autoComplete="email"
-                      placeholder="you@company.com"
+                      placeholder="you@example.com"
                       value={resetEmail}
                       onChange={(e) => setResetEmail(e.target.value)}
                       className="tenant-auth-control h-11 rounded-md bg-white text-slate-900 placeholder:text-slate-500"
@@ -271,7 +268,7 @@ export function LoginPage({ onSignup, branding }: Props) {
               <div className="mb-8">
                 <p className="tenant-auth-kicker mb-3 text-xs font-semibold uppercase tracking-[0.16em]">Workspace sign-in</p>
                 <h2 className="text-2xl font-semibold tracking-[-0.01em] text-slate-900">Welcome back</h2>
-                <p className="mt-2 text-sm leading-6 text-slate-700">Open your {brandName} workspace to review studies and track decisions.</p>
+                <p className="mt-2 text-sm leading-6 text-slate-700">{hasTenantBranding ? `Open your ${brandName} workspace.` : "Sign in to manage studies or complete a tasting."}</p>
               </div>
 
               {authNotice && !error && (
@@ -290,7 +287,7 @@ export function LoginPage({ onSignup, branding }: Props) {
                     id="email"
                     type="email"
                     autoComplete="email"
-                    placeholder="you@company.com"
+                    placeholder="you@example.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     className="tenant-auth-control h-11 rounded-md bg-white text-slate-900 placeholder:text-slate-500"

@@ -170,7 +170,7 @@ export function ImageDirectionPanel({
               <Icon className={`size-4 shrink-0 ${active ? 'text-blue-700' : 'text-slate-500'}`} aria-hidden />
               <span className="min-w-0">
                 <span className="block text-xs font-semibold">{preset.label}</span>
-                <span className={`mt-0.5 block text-[11px] ${active ? 'text-blue-800' : 'text-slate-500'}`}>
+                <span className={`mt-0.5 block text-xs ${active ? 'text-blue-800' : 'text-slate-500'}`}>
                   {presetCount === preset.count ? preset.detail : `${presetCount} draft${presetCount === 1 ? '' : 's'}`}
                 </span>
               </span>

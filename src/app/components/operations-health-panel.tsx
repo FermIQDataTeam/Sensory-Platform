@@ -109,7 +109,7 @@ export function OperationsHealthPanel() {
                           </Link>
                         )}
                       </div>
-                      <p className="mt-1 font-mono text-[10px] text-slate-500">Record {issue.entityId.slice(0, 8)}</p>
+                      <p className="mt-1 font-mono text-xs text-slate-500">Record {issue.entityId.slice(0, 8)}</p>
                     </div>
                   ))}
                   {!lineage.isLoading && (lineage.data?.length ?? 0) === 0 && (

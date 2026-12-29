@@ -303,7 +303,7 @@ export function ReportCoverStudio({
                     type="button"
                     size="sm"
                     variant="outline"
-                    className="mt-2 h-8 w-full px-2 text-[11px]"
+                    className="mt-2 h-8 w-full px-2 text-xs"
                     onClick={() => lockProductTruth(asset)}
                   >
                     {draft.productTruth?.imageId === asset.imageId ? 'Truth locked' : 'Use as truth'}
@@ -452,7 +452,7 @@ export function ReportCoverStudio({
                     <label key={field.key} className="grid grid-cols-[minmax(0,1fr)_64px] items-center gap-3">
                       <span>
                         <span className="block text-xs font-semibold text-slate-800">{field.label}</span>
-                        <span className="mt-0.5 block text-[11px] leading-4 text-slate-500">{field.detail}</span>
+                        <span className="mt-0.5 block text-xs leading-4 text-slate-500">{field.detail}</span>
                       </span>
                       <select
                         value={qaScores[field.key] ?? ''}
@@ -486,7 +486,7 @@ export function ReportCoverStudio({
                   {busyStage === 'approval' ? 'Recording approval' : 'Approve for client report'}
                 </Button>
                 {failedQa.length > 0 && (
-                  <p className="mt-2 text-center text-[11px] text-slate-500">
+                  <p className="mt-2 text-center text-xs text-slate-500">
                     {failedQa.length} fidelity check{failedQa.length === 1 ? '' : 's'} still need a score of 4 or 5.
                   </p>
                 )}

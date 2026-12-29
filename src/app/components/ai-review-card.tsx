@@ -61,7 +61,7 @@ export function AIReviewCard({
               {confidence && (
                 <span
                   title={confidenceBasis}
-                  className="text-[11px] font-semibold uppercase tracking-wide text-slate-500"
+                  className="text-xs font-semibold uppercase tracking-wide text-slate-500"
                 >
                   {confidence} confidence
                 </span>

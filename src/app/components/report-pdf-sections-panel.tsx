@@ -24,7 +24,7 @@ function PreviewPage({ page, title, accent, children }: {
 function Field({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">{label}</p>
+      <p className="text-xs font-bold uppercase tracking-[0.12em] text-slate-500">{label}</p>
       <p className="mt-1 font-semibold leading-snug text-slate-950">{value}</p>
     </div>
   );

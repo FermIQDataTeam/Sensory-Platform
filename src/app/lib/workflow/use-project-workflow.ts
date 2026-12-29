@@ -29,9 +29,9 @@ function useWorkflowInputs() {
   const { data: workspaceSettings } = useWorkspaceSettings();
   const { data: decisionRecords = [] } = useDecisionRecords();
   const { data: evidenceBundles = [] } = useEvidenceBundles();
-  const { data: conceptTests = [] } = useAdminConceptTests();
-  const { data: conceptResponseCounts = {} } = useConceptResponseCounts();
-  const { data: commercializationReports = [] } = useCommercializationReports();
+  const { data: conceptTests = [] } = useAdminConceptTests(generationVisible);
+  const { data: conceptResponseCounts = {} } = useConceptResponseCounts(generationVisible);
+  const { data: commercializationReports = [] } = useCommercializationReports(generationVisible);
   const { liveAggregations } = useSurveyData();
 
   const responseCountsBySampleId = useMemo(() => {

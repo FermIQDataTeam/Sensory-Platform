@@ -106,7 +106,7 @@ export function ProjectWorkflowPath({
               <span className="min-w-0">
                 <span className={cn(
                   'block truncate font-semibold',
-                  compact ? 'text-[10px] leading-4 text-slate-700' : 'text-sm text-slate-900 md:text-xs',
+                  compact ? 'text-xs leading-4 text-slate-700' : 'text-sm text-slate-900 md:text-xs',
                 )}>
                   {stage.label}
                 </span>

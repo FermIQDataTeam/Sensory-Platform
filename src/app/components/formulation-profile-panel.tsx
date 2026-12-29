@@ -73,10 +73,10 @@ export function FormulationProfilePanel({
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h3 id="structured-formulation-heading" className="text-sm font-bold text-slate-900">Structured formulation profile</h3>
-            <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700">
+            <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700">
               Version {current.versionNumber}
             </span>
-            <span className={`rounded-md px-2 py-0.5 text-[11px] font-semibold ${
+            <span className={`rounded-md px-2 py-0.5 text-xs font-semibold ${
               readiness.status === 'verified'
                 ? 'bg-emerald-50 text-emerald-700'
                 : 'bg-amber-50 text-amber-800'
@@ -97,7 +97,7 @@ export function FormulationProfilePanel({
 
       <div className="mt-4 overflow-x-auto rounded-lg border border-slate-200">
         <table className="min-w-[940px] w-full text-left text-xs">
-          <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
+          <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
             <tr>
               <th className="w-10 px-3 py-2 font-semibold">#</th>
               <th className="min-w-52 px-3 py-2 font-semibold">Ingredient</th>
@@ -157,7 +157,7 @@ export function FormulationProfilePanel({
                     className="h-8 text-xs"
                   />
                   {ingredient.dietaryTags.length > 0 && (
-                    <p className="mt-1 text-[11px] text-amber-700">{ingredient.dietaryTags.join(', ')}</p>
+                    <p className="mt-1 text-xs text-amber-700">{ingredient.dietaryTags.join(', ')}</p>
                   )}
                 </td>
                 <td className="space-y-1 px-3 py-2.5">

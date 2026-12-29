@@ -137,7 +137,7 @@ function ConceptCreditsBar({ usage, previewFraction, compact }: {
         {preview > 0 && <div className={`h-full ${tone.preview}`} style={{ width: `${preview * 100}%` }} />}
       </div>
       {!compact && (
-        <p className="text-[11px] text-slate-500">
+        <p className="text-xs text-slate-500">
           Resets in {days} day{days === 1 ? '' : 's'}.
           {preview > 0 ? ' Highlighted segment is what this batch will use.' : ''}
         </p>
@@ -615,7 +615,7 @@ export function ImagesStep({
                   <p className="flex items-center gap-1.5 text-xs font-semibold text-blue-950">
                     <Lock className="size-3.5" aria-hidden /> Product design locked
                   </p>
-                  <p className="mt-0.5 text-[11px] leading-4 text-blue-900">
+                  <p className="mt-0.5 text-xs leading-4 text-blue-900">
                     {options.useLockedDesign
                       ? 'New batches re-stage this exact pack across formats instead of inventing a new design each time.'
                       : 'Lock is paused — this batch explores fresh design directions.'}
@@ -623,7 +623,7 @@ export function ImagesStep({
                 </div>
               </div>
               <div className="flex shrink-0 items-center gap-3">
-                <label htmlFor="use-locked-design" className="flex items-center gap-2 text-[11px] font-semibold text-blue-950">
+                <label htmlFor="use-locked-design" className="flex items-center gap-2 text-xs font-semibold text-blue-950">
                   Re-stage locked design
                   <Switch
                     id="use-locked-design"
@@ -783,11 +783,11 @@ export function ImagesStep({
                           </button>
                           <div className="space-y-3 border-t border-slate-200 p-3">
                             <div className="flex items-center justify-between gap-2">
-                              <span className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${statusClasses(candidate.reviewStatus)}`}>
+                              <span className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${statusClasses(candidate.reviewStatus)}`}>
                                 {statusLabel(candidate.reviewStatus)}
                               </span>
                               {candidate.revisedPrompt || candidate.summary ? (
-                                <span className="text-[11px] text-slate-500">Prompt trace saved</span>
+                                <span className="text-xs text-slate-500">Prompt trace saved</span>
                               ) : null}
                             </div>
                             <Textarea
@@ -799,7 +799,7 @@ export function ImagesStep({
                               className="min-h-16 text-xs"
                             />
                             {candidate.reviewError && (
-                              <p className="rounded-md border border-rose-200 bg-rose-50 px-2 py-1.5 text-[11px] text-rose-700">
+                              <p className="rounded-md border border-rose-200 bg-rose-50 px-2 py-1.5 text-xs text-rose-700">
                                 {candidate.reviewError}
                               </p>
                             )}
@@ -881,7 +881,7 @@ export function ImagesStep({
                                   className="h-8 bg-white text-xs"
                                 />
                                 {refine.error && (
-                                  <p className="text-[11px] text-rose-700">{refine.error}</p>
+                                  <p className="text-xs text-rose-700">{refine.error}</p>
                                 )}
                                 <div className="flex gap-2">
                                   <Button
@@ -904,7 +904,7 @@ export function ImagesStep({
                                     Cancel
                                   </Button>
                                 </div>
-                                <p className="text-[11px] leading-4 text-slate-500">
+                                <p className="text-xs leading-4 text-slate-500">
                                   Replaces this draft only; the refined image returns as a new AI draft for review.
                                   {refinePreviewFraction > 0 && ` Uses about ${Math.max(1, Math.round(refinePreviewFraction * 100))}% of this month's concept image credits.`}
                                 </p>
@@ -958,7 +958,7 @@ export function ImagesStep({
             <div className="rounded-lg border border-blue-100 bg-blue-50/60 p-3 space-y-2">
               <p className="text-xs font-semibold text-blue-900">Art direction summary</p>
               <p className="text-xs text-blue-900/90 leading-snug">{preview.summary}</p>
-              <p className="text-[11px] leading-4 text-blue-900/75">
+              <p className="text-xs leading-4 text-blue-900/75">
                 Built from the {leadModeLabel.toLowerCase()} preset with pack realism, food realism, and claim-safety constraints.
               </p>
             </div>

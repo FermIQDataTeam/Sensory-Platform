@@ -1,3 +1,4 @@
+import { usePageTitle } from '../lib/use-page-title';
 import { generationVisible } from '../lib/generation-ui';
 import { Outlet, Link, useLocation, useNavigate } from "react-router";
 import { FlaskConical, BarChart3, GitMerge, ClipboardList, LogOut, Lightbulb, ChevronDown, Settings, FileText, FolderKanban, Menu, BookOpenText } from "lucide-react";
@@ -157,6 +158,11 @@ export function MainLayout() {
 
   const focusedTasting = user?.role === 'panelist' && /^\/(questionnaire|multi-sample)\//.test(location.pathname)
     && (!(workspaceSettings?.requirePanelistConsent ?? true) || !!user.consentAcceptedAt);
+  usePageTitle(focusedTasting ? 'Tasting questionnaire'
+    : location.pathname === '/settings' ? 'Settings'
+    : location.pathname === '/panelist/profile' ? 'Panelist profile'
+    : location.pathname.startsWith('/questionnaire-info/') || location.pathname.startsWith('/multi-sample-info/') ? 'Tasting instructions'
+    : activeNavItem?.label ?? 'Workspace');
   if (focusedTasting) return <main className="tenant-brand-surface min-h-screen bg-slate-50 px-2 py-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6"><Outlet key={location.pathname}/></main>;
 
   return (
@@ -173,7 +179,7 @@ export function MainLayout() {
                 tenant={!brandIdentity.usesNfiBrand}
                 markSize={36}
                 monochromeMark
-                textClassName="text-slate-700 [&_div]:text-[11px]"
+                textClassName="text-slate-700 [&_div]:text-xs"
               />
             </Link>
 
@@ -190,7 +196,7 @@ export function MainLayout() {
                   to="/settings"
                   title="Settings"
                   aria-label="Settings"
-                  className="flex size-8 shrink-0 items-center justify-center rounded-md border border-[var(--brand-border)] text-slate-500 transition-colors hover:bg-[var(--brand-soft)] hover:text-[var(--brand-strong)]"
+                  className="flex size-11 shrink-0 items-center justify-center rounded-md border border-[var(--brand-border)] text-slate-500 transition-colors hover:bg-[var(--brand-soft)] hover:text-[var(--brand-strong)]"
                   style={{
                     background: isActive('/settings') ? 'var(--brand-soft)' : undefined,
                     color: isActive('/settings') ? 'var(--brand)' : undefined,
@@ -201,7 +207,7 @@ export function MainLayout() {
               )}
               <button
                 onClick={handleLogout}
-                className="flex shrink-0 items-center gap-1.5 rounded-md border border-[var(--brand-border)] px-3 py-1.5 text-sm text-slate-500 transition-colors hover:bg-[var(--brand-soft)] hover:text-[var(--brand-strong)]"
+                className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-md border border-[var(--brand-border)] px-3 py-1.5 text-sm text-slate-500 transition-colors hover:bg-[var(--brand-soft)] hover:text-[var(--brand-strong)]"
               >
                 <LogOut className="size-3.5" />
                 <span className="max-[370px]:sr-only">Sign out</span>
@@ -238,7 +244,7 @@ export function MainLayout() {
                         {Icon && <Icon className="size-4" />}
                         <span className="flex-1">{item.label}</span>
                         {item.path === '/stage1' && pendingImports.length > 0 && (
-                          <span className="ml-auto flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--brand)] px-1 text-[11px] font-bold leading-none text-[var(--primary-foreground)]">
+                          <span className="ml-auto flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--brand)] px-1 text-xs font-bold leading-none text-[var(--primary-foreground)]">
                             {pendingImports.length > 9 ? '9+' : pendingImports.length}
                           </span>
                         )}
@@ -260,12 +266,12 @@ export function MainLayout() {
                   to={user?.role === 'admin' ? adminNavTarget(item.path) : item.path}
                   aria-current={active ? 'page' : undefined}
                   className={`flex min-h-12 min-w-24 flex-1 items-center justify-center gap-2 border-b-2 border-transparent px-4 py-3 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--brand)]/20 ${active ? 'font-semibold' : 'font-normal text-slate-500 hover:bg-[var(--brand-canvas)] hover:text-slate-800'}`}
-                  style={active ? { color: 'var(--brand)', borderBottomColor: 'var(--brand)' } : undefined}
+                  style={active ? { color: 'var(--brand-strong)', backgroundColor: 'var(--brand-soft)', borderBottomColor: 'var(--brand)' } : undefined}
                 >
                   {Icon && <Icon className="size-4 shrink-0" />}
                   {item.label}
                   {item.path === '/stage1' && pendingImports.length > 0 && (
-                    <span className="ml-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--brand)] px-1 text-[11px] font-bold leading-none text-[var(--primary-foreground)]">
+                    <span className="ml-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--brand)] px-1 text-xs font-bold leading-none text-[var(--primary-foreground)]">
                       {pendingImports.length > 9 ? '9+' : pendingImports.length}
                     </span>
                   )}

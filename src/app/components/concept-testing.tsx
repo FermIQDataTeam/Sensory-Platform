@@ -1228,7 +1228,7 @@ export function ConceptTesting() {
                           <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-2">
                               <p className="truncate text-sm font-semibold text-slate-950">{record.sampleName}</p>
-                              <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-800">Confirmed GO</span>
+                              <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-800">Confirmed GO</span>
                             </div>
                             <p className="mt-1 text-xs leading-5 text-slate-600">
                               ISSF {record.issfScore.toFixed(0)} · {record.confidence.toFixed(0)}% confidence · Confirmed {new Date(record.timestamp).toLocaleDateString()}
@@ -1358,7 +1358,7 @@ export function ConceptTesting() {
                           <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-2">
                               <p className="truncate text-sm font-semibold text-slate-950">{concept.name}</p>
-                              <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${statusClasses}`}>
+                              <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${statusClasses}`}>
                                 {complete ? 'Completed' : concept.status === 'active' ? 'Collecting responses' : concept.status}
                               </span>
                             </div>
@@ -1491,7 +1491,7 @@ export function ConceptTesting() {
                             : 'text-slate-500 hover:bg-slate-50 disabled:hover:bg-transparent'
                       }`}
                     >
-                      <span className={`flex size-5 items-center justify-center rounded-full text-[11px] ${active ? 'bg-white/20' : done ? 'bg-emerald-100' : 'bg-slate-100'}`}>
+                      <span className={`flex size-5 items-center justify-center rounded-full text-xs ${active ? 'bg-white/20' : done ? 'bg-emerald-100' : 'bg-slate-100'}`}>
                         {done ? <CheckCircle2 className="size-3.5" /> : i + 1}
                       </span>
                       {STEP_LABELS[s]}

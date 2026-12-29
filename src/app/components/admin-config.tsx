@@ -1,8 +1,8 @@
 import { PanelWorkspace } from './panel-workspace';
-import { conceptSurveysVisible, generationVisible } from '../lib/generation-ui';
+import { conceptSurveysVisible } from '../lib/generation-ui';
 import { lazy, Suspense, useMemo, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
+import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
@@ -19,7 +19,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from './ui/alert-dialog';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from './ui/dropdown-menu';
+import { StudyRow, studyMethods } from './study-row';
 import { type Product, getDefaultCataAttributes } from '../data/survey-domain';
 import { useFoodType, matchFoodType } from '../contexts/food-type-context';
 import { parseBatchSelection } from '../lib/project-identity';
@@ -38,10 +38,9 @@ import type { ConceptTest } from '../lib/database';
 import {
   Plus, Settings, Trash2, Save, CheckCircle2, Layers,
   ClipboardList, Users, AlertCircle, Search, Activity, Archive, RotateCcw,
-  Upload, Database, Eye, ArrowRight, Lightbulb, QrCode, ShieldCheck, MoreHorizontal,
+  Upload, Database, ArrowRight, ShieldCheck,
 } from 'lucide-react';
 import { Alert, AlertDescription } from './ui/alert';
-import { Progress } from './ui/progress';
 import { formatFoodTypeLabel } from '../lib/food-intelligence';
 import { notifyPanelistsOfSurveys } from '../lib/database';
 import { filterAssignablePanelists } from '../lib/assignments';
@@ -69,67 +68,8 @@ type PendingStudyDeletion = {
   kind: 'product' | 'concept';
 };
 
-const studyStatusStyles: Record<StudyLifecycleStatus, string> = {
-  draft: 'bg-white text-slate-700 border-slate-200',
-  active: 'bg-white text-emerald-700 border-emerald-300',
-  closed: 'bg-white text-slate-700 border-slate-200',
-  archived: 'bg-white text-amber-700 border-amber-300',
-};
-
 const PanelistPreview=lazy(()=>import('./study-tools').then(m=>({default:m.PanelistPreview})));
 const TastingCode=lazy(()=>import('./study-tools').then(m=>({default:m.TastingCode})));
-
-function getStudyTypeMeta(type: StudyType): {
-  label: string;
-  shortLabel: string;
-  description: string;
-  className: string;
-  iconClassName: string;
-  cardClassName: string;
-  railClassName: string;
-  actionClassName: string;
-  icon: React.ElementType;
-} {
-  // Study-method colors are a local taxonomy, not status colors. The mapping is
-  // documented in DESIGN.md and must always be paired with an icon and label.
-  if (type === 'multi_sample') {
-    return {
-      label: 'Triangle test',
-      shortLabel: 'Triangle test',
-      description: 'Presents three coded samples and asks panelists to identify the odd sample.',
-      className: 'border-purple-300 bg-purple-50 text-purple-800',
-      iconClassName: 'bg-purple-600 text-white',
-      cardClassName: 'border-purple-200 hover:border-purple-400',
-      railClassName: 'bg-purple-500',
-      actionClassName: 'bg-purple-700 hover:bg-purple-800',
-      icon: Layers,
-    };
-  }
-  if (type === 'concept_test') {
-    return {
-      label: 'Concept test',
-      shortLabel: 'Concept',
-      description: 'Tests positioning, imagery, pricing, claims, and purchase intent before product work.',
-      className: 'border-teal-300 bg-teal-50 text-teal-800',
-      iconClassName: 'bg-teal-600 text-white',
-      cardClassName: 'border-teal-200 hover:border-teal-400',
-      railClassName: 'bg-teal-500',
-      actionClassName: 'bg-teal-700 hover:bg-teal-800',
-      icon: Lightbulb,
-    };
-  }
-  return {
-    label: 'Single sample',
-    shortLabel: 'Single sample',
-    description: 'Evaluates one product sample with administrator-selected questionnaire sections.',
-    className: 'border-blue-300 bg-blue-50 text-blue-800',
-    iconClassName: 'bg-blue-600 text-white',
-    cardClassName: 'border-blue-200 hover:border-blue-400',
-    railClassName: 'bg-blue-500',
-    actionClassName: 'bg-blue-700 hover:bg-blue-800',
-    icon: ClipboardList,
-  };
-}
 
 export function AdminConfig({
   mode = 'studies',
@@ -164,8 +104,8 @@ export function AdminConfig({
   const panelists = panelQuery.data ?? [];
   const { data:allResponses=[] } = responseQuery;
   const { data: importBatches = [] } = useImportBatches(activeTab === 'products' || activeTab === 'imports');
-  const { data: conceptStudies = [] } = useStudyConceptTests();
-  const { data: conceptResponseCounts = {} } = useConceptResponseCounts();
+  const { data: conceptStudies = [] } = useStudyConceptTests(conceptSurveysVisible);
+  const { data: conceptResponseCounts = {} } = useConceptResponseCounts(conceptSurveysVisible);
 
   const insertProductMutation = useInsertProduct();
   const updateProductMutation = useUpdateProduct();
@@ -308,14 +248,16 @@ export function AdminConfig({
     return p && p.status === 'draft' && !p.isMultiSample && !p.isCalibration && !p.assignedPanelistIds?.length && !designOf(p) ? [p] : [];
   });
   const selectedSingles = setIds.flatMap(id => draftSingles.filter(p => p.id === id));
+  const studyQueries = [productQuery, panelQuery, responseQuery];
+  const filtering = filterStatus !== 'all' || filterType !== 'all' || !!searchQuery.trim();
   const filteredStudies = scopedStudySummaries
     .filter(study => filterStatus === 'all' ? study.status !== 'archived' : study.status === filterStatus)
     .filter(study => filterType === 'all' || study.type === filterType)
     .filter(study =>
       !searchQuery.trim() ||
-      study.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      study.linkedLabel.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      study.sourceImportBatchName?.toLowerCase().includes(searchQuery.toLowerCase())
+      study.name.toLowerCase().includes(searchQuery.trim().toLowerCase()) ||
+      study.linkedLabel.toLowerCase().includes(searchQuery.trim().toLowerCase()) ||
+      study.sourceImportBatchName?.toLowerCase().includes(searchQuery.trim().toLowerCase())
     );
   const studyCounts = scopedStudySummaries.reduce<Record<StudyStatusFilter, number>>((counts, study) => {
     counts[study.status] += 1;
@@ -739,7 +681,17 @@ export function AdminConfig({
       )}
 
       {/* ── Studies tab ── */}
-      {activeTab === 'products' && <>
+      {activeTab === 'products' && (studyQueries.some(q => q.isError) ? (
+        <Alert variant="destructive">
+          <AlertCircle />
+          <AlertDescription>
+            Could not load the study list. Check your connection and try again.
+            <Button variant="outline" onClick={() => studyQueries.forEach(q => { if (q.isError) void q.refetch(); })}>Try again</Button>
+          </AlertDescription>
+        </Alert>
+      ) : studyQueries.some(q => q.isLoading) ? (
+        <div role="status" className="animate-pulse rounded-xl bg-slate-100 p-6 text-sm text-slate-700">Loading studies…</div>
+      ) : <>
 
       {!isResponsesMode && draftSingles.length > 1 && <details className="rounded-lg border border-slate-200 bg-white p-4 text-sm">
         <summary className="cursor-pointer font-semibold">Create a tasting set · Williams Latin square</summary>
@@ -825,7 +777,7 @@ export function AdminConfig({
               value={filterType} onChange={e=>setFilterType(e.target.value as StudyTypeFilter)}>
               <option value="all">All types</option>
               {(['product_sensory','multi_sample','concept_test'] as const).filter(t=>conceptSurveysVisible||t!=='concept_test').map(t=>
-                <option key={t} value={t}>{getStudyTypeMeta(t).label}</option>)}
+                <option key={t} value={t}>{studyMethods[t].label}</option>)}
             </select>
             <div className={'relative min-w-0 flex-1 '+(isResponsesMode?'col-span-2':'')}>
               <Search className="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-slate-500" />
@@ -841,103 +793,38 @@ export function AdminConfig({
             <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-slate-200 bg-slate-50 py-12 text-center">
               <ClipboardList className="size-10 mb-3 text-slate-300" />
               <p className="text-sm font-semibold text-slate-700">
-                {scopedStudySummaries.length === 0 ? `No ${currentFoodTypeLabel.toLowerCase()} studies yet` : 'No studies match the current filters'}
+                {filtering ? 'No studies match these filters' : 'No current studies'}
               </p>
-              <p className="mt-1 max-w-md text-xs text-slate-500">
-                {isResponsesMode
-                  ? 'Create and launch a study before response collection can begin.'
-                  : 'Start with a single-sample study or a triangle test.'}
-              </p>
+              {filtering ? (
+                <Button variant="outline" className="mt-3 min-h-11" onClick={() => {
+                  setSearchQuery(''); setFilterStatus('all'); setFilterType('all');
+                }}>Clear filters</Button>
+              ) : studyCounts.archived ? (
+                <Button variant="outline" className="mt-3 min-h-11" onClick={() => setFilterStatus('archived')}>Show archived studies</Button>
+              ) : isResponsesMode ? (
+                <Button variant="outline" className="mt-3 min-h-11" onClick={() => navigate(routeProjectId ? '/project/' + routeProjectId + '/studies' : '/admin')}>Go to studies</Button>
+              ) : <p className="mt-1 text-sm text-slate-600">Select New study to set up a single sample or triangle test.</p>}
             </div>
           ) : (
             <div className="divide-y divide-slate-200">
               {filteredStudies.map(study => {
-                const meta = getStudyTypeMeta(study.type);
-                const Icon = meta.icon;
-                const product = productById.get(study.id);
-                const isProductStudy = study.type !== 'concept_test' && product;
-                const concept = study.type === 'concept_test'
-                  ? conceptStudies.find(test => test.id === study.id)
-                  : null;
-                const canShare = product?.status==='active' && Boolean(product.assignedPanelistIds?.length);
-                const setup = product?.status==='draft'||(product?.status==='active' && !canShare);
-                const next = setup ? study.nextAction.label : 'View progress';
-                const isOpen = product?.status==='draft'||product?.status==='active';
+                const isConcept = study.type === 'concept_test';
                 return (
-                  <div key={`${study.type}-${study.id}`} role="group" aria-label={study.name} className="min-w-0 py-5 first:pt-1 last:pb-1">
-
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <div className="mb-2 flex flex-wrap items-center gap-1.5">
-                          <Badge variant="outline" className={`text-[11px] ${meta.className}`}><Icon className="mr-1 size-3" />{meta.label}</Badge>
-                          <Badge variant="outline" className={`text-[11px] capitalize ${studyStatusStyles[study.status]}`}>{study.status}</Badge>
-                          {product?.blinded && <Badge variant="outline" className="border-slate-400 bg-white text-[11px] text-slate-700">Blinded</Badge>}
-                        </div>
-                        <h2 className="text-lg font-bold text-slate-900 [overflow-wrap:anywhere]">{study.name}</h2>
-
-                        <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-500">
-                          <span>{study.linkedLabel}</span>
-                          <span>{study.assignmentLabel}</span>
-                          {study.sourceImportBatchName && <span className="truncate">Source: {study.sourceImportBatchName.replace(/\.csv$/i, '')}</span>}
-                        </div>
-                      </div>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button
-                            type="button"
-                            size="icon"
-                            variant="ghost"
-                            className="size-8 shrink-0 text-slate-500 hover:text-slate-900"
-                            aria-label={`More actions for ${study.name}`}
-                          >
-                            <MoreHorizontal className="size-4" aria-hidden />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          {product && !setup && product.status!=='archived' && <DropdownMenuItem onSelect={()=>setSelectedProduct(product.id)}>Edit study</DropdownMenuItem>}
-                          {product?.status==='active' && <DropdownMenuItem disabled={updateProductMutation.isPending} onSelect={()=>handleCloseProduct(product.id)}>Close study</DropdownMenuItem>}
-                          {concept?.status==='active' && <DropdownMenuItem disabled={updateConceptStatusMutation.isPending} onSelect={()=>handleCloseConcept(concept.id)}>Close study</DropdownMenuItem>}
-                          <DropdownMenuItem
-                            variant="destructive"
-                            onSelect={() => requestStudyDeletion({
-                              id: study.id,
-                              name: study.name,
-                              kind: isProductStudy ? 'product' : 'concept',
-                            })}
-                          >
-                            <Trash2 className="size-4" aria-hidden />
-                            Delete study
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </div>
-
-                    {study.invitedCount > 0 && <div className="mt-3">
-                      <div className="mb-2 flex items-center justify-between gap-3">
-                        <span className="text-xs font-semibold text-slate-700">Panel completion</span>
-                        <span className="text-xs font-semibold text-slate-500">{study.responseProgressLabel}</span>
-                      </div>
-                      <Progress value={study.completionPercent} className="h-1.5 bg-slate-100" />
-                    </div>}
-
-                    {product && product.status!=='archived' && <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                      {isOpen && <div className="min-w-0 flex-1 basis-48">
-                        <span className="text-xs font-bold uppercase tracking-wider text-slate-600">Next action</span>
-                        <p className="text-sm font-medium text-slate-800">{setup ? study.nextAction.description :
-                          study.completedCount>=study.invitedCount?'Review responses before closing the study.':study.completedCount?'Check outstanding tastings.':'Share the tasting QR code with assigned panelists.'}</p>
-                      </div>}
-                      <div className="flex w-full flex-wrap items-center gap-x-2 gap-y-1 sm:w-auto">
-                        <Button variant="ghost" className="min-h-11 px-1 max-sm:basis-full max-sm:justify-start" onClick={()=>setPreview(product)}><Eye/>Preview as panelist</Button>
-                        {canShare && <Button variant="outline" className="min-h-11 px-2" onClick={()=>setCodeId(product.id)}><QrCode/>QR code</Button>}
-                        {isOpen && <Button className="min-h-11 px-2" variant="outline" onClick={()=>{
-                          if(setup){setMutationError('');setSelectedProduct(product.id);}
-                          else if(mode==='admin')selectTab('panelists',product.id);
-                          else navigate('/admin?tab=panelists&progress='+encodeURIComponent(product.id));
-                        }}>{next}<ArrowRight/></Button>}
-                      </div>
-                    </div>}
-                    {concept && generationVisible && <Button asChild variant="outline"><Link to={study.nextAction.href??'/concept-testing'}>{study.nextAction.label}</Link></Button>}
-                  </div>
+                  <StudyRow
+                    key={study.type + '-' + study.id}
+                    study={study}
+                    product={isConcept ? undefined : productById.get(study.id)}
+                    updating={isConcept ? updateConceptStatusMutation.isPending : updateProductMutation.isPending}
+                    onEdit={() => { setMutationError(''); setSelectedProduct(study.id); }}
+                    onProgress={() => {
+                      if (mode === 'admin') selectTab('panelists', study.id);
+                      else navigate('/admin?tab=panelists&progress=' + encodeURIComponent(study.id));
+                    }}
+                    onClose={() => isConcept ? handleCloseConcept(study.id) : handleCloseProduct(study.id)}
+                    onDelete={() => requestStudyDeletion({ id: study.id, name: study.name, kind: isConcept ? 'concept' : 'product' })}
+                    onPreview={setPreview}
+                    onShare={setCodeId}
+                  />
                 );
               })}
             </div>
@@ -1005,7 +892,7 @@ export function AdminConfig({
         />
       )}
 
-      </> /* end products tab */}
+      </>) /* end products tab */}
 
       {manualSet && <ImportedSurveyBatchConfiguration manual products={manualSet} batchName="Tasting set" initialPanelistIds={additions}
         onClose={() => {setManualSet(null);setAdditions([]);}} onAssigned={() => {setSetIds([]);setManualSet(null);setAdditions([]);setShowSuccess(true);}} />}
@@ -1303,7 +1190,7 @@ export function AdminConfig({
                         <div className="rounded-lg border border-slate-200 bg-white p-3">
                           <div className="mb-2 flex items-center justify-between gap-3">
                             <p className="text-xs font-semibold text-slate-700">Imported samples</p>
-                            <span className="text-[11px] font-medium text-slate-500">{selectedImportedSampleCount}/{TRIANGLE_TEST_UNDERLYING_SAMPLE_COUNT} selected</span>
+                            <span className="text-xs font-medium text-slate-500">{selectedImportedSampleCount}/{TRIANGLE_TEST_UNDERLYING_SAMPLE_COUNT} selected</span>
                           </div>
                           <div className="grid gap-2 sm:grid-cols-2">
                             {selectableSourceSamples.map(product => {

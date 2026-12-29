@@ -132,7 +132,7 @@ export function BrandingSettings({ draft, updateDraft, disabled }: {
                     disabled={disabled}
                     className="text-xs"
                   />
-                  <p className="text-[11px] text-slate-500">
+                  <p className="text-xs text-slate-500">
                     Included in every concept-image prompt alongside the reference image.
                   </p>
                 </div>
@@ -212,7 +212,7 @@ export function BrandingSettings({ draft, updateDraft, disabled }: {
               {draft.logoUrl ? (
                 <img src={draft.logoUrl} alt="" decoding="async" className="size-6 rounded object-contain" />
               ) : (
-                <span className="flex size-6 items-center justify-center rounded bg-slate-50 text-[11px] font-bold text-slate-500">
+                <span className="flex size-6 items-center justify-center rounded bg-slate-50 text-xs font-bold text-slate-500">
                   {(draft.organizationName || 'SP').slice(0, 2).toUpperCase()}
                 </span>
               )}
@@ -227,8 +227,8 @@ export function BrandingSettings({ draft, updateDraft, disabled }: {
             <div className="rounded-lg border border-slate-200 bg-white p-3">
               <div className="h-1.5 w-full rounded-full" style={{ backgroundColor: primary }} />
               <p className="mt-2 text-sm font-bold text-slate-900">{reportTitle}</p>
-              <p className="text-[11px] text-slate-500">{draft.organizationName || 'Sensory Platform'} · {draft.reportTone} tone</p>
-              {draft.reportFooter && <p className="mt-2 border-t border-slate-200 pt-1.5 text-[11px] text-slate-500">{draft.reportFooter}</p>}
+              <p className="text-xs text-slate-500">{draft.organizationName || 'Sensory Platform'} · {draft.reportTone} tone</p>
+              {draft.reportFooter && <p className="mt-2 border-t border-slate-200 pt-1.5 text-xs text-slate-500">{draft.reportFooter}</p>}
             </div>
           </div>
         </CardContent>

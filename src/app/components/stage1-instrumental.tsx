@@ -896,7 +896,7 @@ export function Stage1Instrumental() {
                   {(['Upload', 'Detect', 'Confirm'] as const).map((label, i) => (
                     <div key={label} className="flex items-center gap-1.5">
                       {i > 0 && <div className="w-6 h-px bg-slate-300" />}
-                      <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${
+                      <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${
                         importStep === i + 1 ? 'bg-slate-900 text-white' :
                         importStep > i + 1 ? 'bg-emerald-600 text-white' :
                         'bg-slate-200 text-slate-500'
@@ -925,14 +925,14 @@ export function Stage1Instrumental() {
                     {!foodTypeFallback && (
                       <div>
                         <span className="text-sm font-bold text-slate-900">{importSummary.detection.label}</span>
-                        <p className="mt-1 text-[11px] leading-4 text-slate-600">
+                        <p className="mt-1 text-xs leading-4 text-slate-600">
                           Matched directly from column two: {importSummary.foodTypeResolution.declaredValues.join(', ')}.
                         </p>
                       </div>
                     )}
                     {foodTypeFallback && (
                       <div>
-                        <p className="text-[11px] leading-4 text-amber-900">
+                        <p className="text-xs leading-4 text-amber-900">
                           {foodTypeFallback.status === 'missing'
                             ? 'Column two does not contain a recognised food type.'
                             : foodTypeFallback.status === 'conflicting'
@@ -953,23 +953,23 @@ export function Stage1Instrumental() {
                           required
                         />
                         {foodTypeOverride.trim() && (
-                          <p className="mt-2 flex items-center gap-1.5 text-[11px] font-semibold text-emerald-800">
+                          <p className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-emerald-800">
                             <Check className="size-3.5" aria-hidden />
                             Developer confirmation: {formatFoodTypeLabel(slugifyFoodType(foodTypeOverride))}
                           </p>
                         )}
                       </div>
                     )}
-                    <div className="mt-3 grid grid-cols-3 gap-1.5 text-[11px] text-slate-700">
+                    <div className="mt-3 grid grid-cols-3 gap-1.5 text-xs text-slate-700">
                       <span className="rounded bg-white border border-slate-200 px-1.5 py-1">{importSummary.sampleCount} {importSummary.aggregation.groupedByFormulation ? 'formulations' : 'samples'}</span>
                       <span className="rounded bg-white border border-slate-200 px-1.5 py-1">{importSummary.gcmsCount} GC-MS</span>
                       <span className="rounded bg-white border border-slate-200 px-1.5 py-1">{importSummary.compositionCount} comp</span>
                     </div>
                     {importSummary.measurementCount > 0 && (
-                      <p className="mt-2 text-[11px] font-semibold text-slate-700">{importSummary.measurementCount} numeric measurement means detected</p>
+                      <p className="mt-2 text-xs font-semibold text-slate-700">{importSummary.measurementCount} numeric measurement means detected</p>
                     )}
                     {importSummary.aggregation.groupedByFormulation && (
-                      <p className="mt-2 rounded bg-emerald-50 px-2 py-1.5 text-[11px] font-semibold leading-4 text-emerald-800 ring-1 ring-emerald-200">
+                      <p className="mt-2 rounded bg-emerald-50 px-2 py-1.5 text-xs font-semibold leading-4 text-emerald-800 ring-1 ring-emerald-200">
                         {importSummary.aggregation.sourceSampleCount} individual samples will be averaged into {importSummary.aggregation.formulationCount} formulation profiles.
                       </p>
                     )}
@@ -981,12 +981,12 @@ export function Stage1Instrumental() {
                     <p className="text-sm font-bold text-blue-950">
                       {existingProjectCount > 0 ? `Add under ${importSummary.detection.label}` : `Create ${importSummary.detection.label}`}
                     </p>
-                    <p className="mt-1 text-[11px] text-blue-700">
+                    <p className="mt-1 text-xs text-blue-700">
                       {existingProjectCount > 0
                         ? `${existingProjectCount} existing project${existingProjectCount === 1 ? '' : 's'} found. This upload becomes the next project folder.`
                         : 'This food type will appear after the import saves.'}
                     </p>
-                    <p className="mt-2 rounded bg-white px-2 py-1 text-[11px] font-semibold text-blue-800 ring-1 ring-blue-200">
+                    <p className="mt-2 rounded bg-white px-2 py-1 text-xs font-semibold text-blue-800 ring-1 ring-blue-200">
                       {importSummary.sampleCount} {importSummary.aggregation.groupedByFormulation ? `formulation${importSummary.sampleCount === 1 ? '' : 's'}` : `sample${importSummary.sampleCount === 1 ? '' : 's'}`} will be ready for survey setup
                     </p>
                   </div>
@@ -1153,7 +1153,7 @@ export function Stage1Instrumental() {
                     trailing={compareMode && isSelected && (
                       <span
                         aria-label={`Comparison series ${comparisonIndex + 1}`}
-                        className="flex size-5 items-center justify-center rounded-full text-[11px] font-bold text-white"
+                        className="flex size-5 items-center justify-center rounded-full text-xs font-bold text-white"
                         style={{ backgroundColor: instrumentalComparisonColor(comparisonIndex) }}
                       >
                         {comparisonIndex + 1}
@@ -1231,7 +1231,7 @@ export function Stage1Instrumental() {
                     >
                       <div className="border-b border-rose-100 bg-rose-50 px-3 py-2">
                         <p className="text-xs font-bold text-rose-950">Aroma compounds and threshold review</p>
-                        <p className="mt-0.5 text-[11px] text-rose-800">
+                        <p className="mt-0.5 text-xs text-rose-800">
                           {aromaThresholdExceedances.length > 0
                             ? 'Compounds at or above sensory threshold are flagged first.'
                             : selectedGCMSData.length > 0
@@ -1243,7 +1243,7 @@ export function Stage1Instrumental() {
                         <>
                           <div className="grid grid-cols-1 gap-3 border-b border-slate-100 p-3 md:grid-cols-[1.5fr_2fr]">
                             <div className="rounded-md border border-rose-100 bg-rose-50 px-3 py-2">
-                              <p className="text-[11px] font-semibold uppercase text-rose-700">Primary aroma note</p>
+                              <p className="text-xs font-semibold uppercase text-rose-700">Primary aroma note</p>
                               <p className="mt-1 truncate text-sm font-bold text-rose-950">{primaryAromaCompound?.name ?? 'None'}</p>
                               <p className="truncate text-xs text-rose-800">
                                 {primaryAromaCompound
@@ -1253,25 +1253,25 @@ export function Stage1Instrumental() {
                             </div>
                             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                               <div className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-2">
-                                <p className="text-[11px] font-semibold text-slate-500">Detected</p>
+                                <p className="text-xs font-semibold text-slate-500">Detected</p>
                                 <p className="text-lg font-bold text-slate-950">{selectedGCMSData.length}</p>
                               </div>
                               <div className="rounded-md border border-rose-200 bg-rose-50 px-2.5 py-2">
-                                <p className="text-[11px] font-semibold text-rose-700">Flags</p>
+                                <p className="text-xs font-semibold text-rose-700">Flags</p>
                                 <p className="text-lg font-bold text-rose-950">{aromaThresholdExceedances.length}</p>
                               </div>
                               <div className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-2">
-                                <p className="text-[11px] font-semibold text-slate-500">Limits</p>
+                                <p className="text-xs font-semibold text-slate-500">Limits</p>
                                 <p className="text-lg font-bold text-slate-950">{aromaWithThreshold}</p>
                               </div>
                               <div className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-2">
-                                <p className="text-[11px] font-semibold text-slate-500">Total</p>
+                                <p className="text-xs font-semibold text-slate-500">Total</p>
                                 <p className="text-lg font-bold text-slate-950">{aromaTotalConcentration.toFixed(1)}</p>
                               </div>
                             </div>
                           </div>
                           <div className="max-h-80 overflow-auto">
-                            <div className="grid min-w-[45rem] grid-cols-[minmax(10rem,1.35fr)_minmax(9rem,1fr)_5.5rem_5.5rem_4.75rem_5.75rem] gap-2 border-b border-slate-200 bg-slate-50 px-3 py-2 text-[11px] font-semibold uppercase text-slate-500">
+                            <div className="grid min-w-[45rem] grid-cols-[minmax(10rem,1.35fr)_minmax(9rem,1fr)_5.5rem_5.5rem_4.75rem_5.75rem] gap-2 border-b border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold uppercase text-slate-500">
                               <span>Compound</span>
                               <span>Aroma note</span>
                               <span className="text-right">Conc.</span>
@@ -1292,7 +1292,7 @@ export function Stage1Instrumental() {
                                   <span className={`text-right font-semibold ${aboveThreshold ? 'text-rose-700' : 'text-slate-700'}`}>
                                     {ratio !== null ? `${ratio.toFixed(1)}x` : '—'}
                                   </span>
-                                  <span className={`rounded px-1.5 py-0.5 text-center text-[11px] font-semibold ${
+                                  <span className={`rounded px-1.5 py-0.5 text-center text-xs font-semibold ${
                                     aboveThreshold
                                       ? 'bg-rose-100 text-rose-800'
                                       : hasThreshold
@@ -1425,7 +1425,7 @@ export function Stage1Instrumental() {
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 id="ingredient-statement-heading" className="text-sm font-bold text-slate-900">Ingredient statement</h3>
                       {selectedIngredientStatement && (
-                        <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
+                        <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">
                           {selectedIngredientStatement.source === 'csv_import' ? 'Imported from CSV' : 'Entered manually'}
                         </span>
                       )}
@@ -1454,7 +1454,7 @@ export function Stage1Instrumental() {
                       className="min-h-24 bg-white leading-6"
                     />
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <p className="text-[11px] text-slate-500">Internal spacing and punctuation are preserved. Clearing this field marks the statement as not provided.</p>
+                      <p className="text-xs text-slate-500">Internal spacing and punctuation are preserved. Clearing this field marks the statement as not provided.</p>
                       <div className="flex gap-2">
                         <Button type="button" variant="outline" size="sm" onClick={cancelIngredientEdit} disabled={updateIngredientStatement.isPending}>
                           Cancel
@@ -1475,7 +1475,7 @@ export function Stage1Instrumental() {
                       {selectedIngredientStatement?.text || 'No ingredient statement has been provided for this product.'}
                     </p>
                     {selectedIngredientStatement?.updatedAt && (
-                      <p className="mt-1 text-[11px] text-slate-500">
+                      <p className="mt-1 text-xs text-slate-500">
                         Updated {new Date(selectedIngredientStatement.updatedAt).toLocaleString()}
                       </p>
                     )}

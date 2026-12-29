@@ -134,7 +134,7 @@ function PrototypeList({
                         label={item.decision?.decision ?? 'No decision'}
                         tone={decisionTone(item.decision)}
                         showIcon={false}
-                        className="px-1.5 py-0 text-[10px] leading-4"
+                        className="px-1.5 py-0 text-xs leading-4"
                       />
                       <ChevronRight className={`size-4 ${selected ? 'text-blue-700' : 'text-slate-300'}`} aria-hidden />
                     </span>
@@ -157,7 +157,7 @@ function EvidenceLineage({ items }: { items: DecisionRoomLineageItem[] }) {
           <h2 id="evidence-lineage-heading" className="text-sm font-semibold text-slate-950">Evidence lineage</h2>
           <p className="mt-0.5 text-xs text-slate-500">What is linked to this prototype, and what remains project-wide.</p>
         </div>
-        <span className="text-[11px] font-medium uppercase tracking-wide text-slate-400">Traceable record</span>
+        <span className="text-xs font-medium uppercase tracking-wide text-slate-400">Traceable record</span>
       </div>
       <div className="mt-3 divide-y divide-slate-200 border-y border-slate-200">
         {items.map(item => {
@@ -183,8 +183,8 @@ function EvidenceLineage({ items }: { items: DecisionRoomLineageItem[] }) {
                 <span className="mt-0.5 block text-xs leading-5 text-slate-500">{item.detail}</span>
               </span>
               <span className="flex items-center gap-2 sm:justify-end">
-                <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">{item.scope}</span>
-                <span className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${lineageStatusClasses(item.status)}`}>
+                <span className="text-xs font-semibold uppercase tracking-wide text-slate-400">{item.scope}</span>
+                <span className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${lineageStatusClasses(item.status)}`}>
                   {STATUS_LABELS[item.status]}
                 </span>
               </span>
@@ -203,7 +203,7 @@ function ActivityList({ events, projectScoped }: { events: AuditEventRecord[]; p
         <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-950">
           <Activity className="size-4 text-slate-500" aria-hidden /> Recent activity
         </h2>
-        {!projectScoped && <span className="text-[10px] font-medium uppercase tracking-wide text-amber-700">Workspace-wide</span>}
+        {!projectScoped && <span className="text-xs font-medium uppercase tracking-wide text-amber-700">Workspace-wide</span>}
       </div>
       {events.length === 0 ? (
         <p className="mt-3 text-xs text-slate-500">No tracked activity yet.</p>
@@ -258,15 +258,15 @@ function RDWorkspace({
           </div>
           <dl className="grid grid-cols-3 divide-x divide-slate-200 rounded-lg border border-slate-200 bg-slate-50">
             <div className="px-3 py-2 text-center">
-              <dt className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">ISSF</dt>
+              <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">ISSF</dt>
               <dd className="mt-0.5 text-lg font-semibold tabular-nums text-slate-950">{decision ? decision.issfScore.toFixed(1) : '—'}</dd>
             </div>
             <div className="px-3 py-2 text-center">
-              <dt className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Evidence</dt>
+              <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">Evidence</dt>
               <dd className="mt-0.5 text-lg font-semibold tabular-nums text-slate-950">{decision ? `${decision.confidence.toFixed(0)}%` : '—'}</dd>
             </div>
             <div className="px-3 py-2 text-center">
-              <dt className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Responses</dt>
+              <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">Responses</dt>
               <dd className="mt-0.5 text-lg font-semibold tabular-nums text-slate-950">{prototype.responseCount}</dd>
             </div>
           </dl>

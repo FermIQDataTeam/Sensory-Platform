@@ -269,7 +269,7 @@ export function IntensityTab({
                   <div key={attribute} className="space-y-1">
                     <div className="flex items-center justify-between text-sm">
                       <span className="capitalize font-medium text-slate-700">{label}</span>
-                      <Badge className={`${badgeClass} px-1.5 py-0 text-[11px]`}>
+                      <Badge className={`${badgeClass} px-1.5 py-0 text-xs`}>
                         {value.toFixed(1)}/{INTENSITY_SCALE_MAX}
                       </Badge>
                     </div>

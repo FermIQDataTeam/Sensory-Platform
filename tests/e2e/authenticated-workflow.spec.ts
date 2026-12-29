@@ -258,7 +258,7 @@ test.describe('authenticated panelist workflow', () => {
     await loginAsPanelist(page);
 
     await expect(page.getByRole('heading', { name: 'Assigned tastings' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Start this task' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Open tasting' })).toBeVisible();
     if (!conceptSurveysVisible) {
       await expect(page.getByText(/Marketing Evaluations|concept tasks? left/i)).toHaveCount(0);
       await expect(page.locator('a[href^="/concept-survey/"]')).toHaveCount(0);

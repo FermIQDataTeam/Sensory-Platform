@@ -1,3 +1,4 @@
+import { usePageTitle } from '../lib/use-page-title';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { AlertCircle, CheckCircle2, ChevronDown, ClipboardList, HelpCircle, Info, KeyRound, LogIn, PackageCheck, QrCode, RefreshCw, ShieldCheck } from 'lucide-react';
@@ -27,6 +28,8 @@ function initialManualCodeFromUrl(token: string) {
 }
 
 export function PanelistKitJoinPage() {
+  usePageTitle('Join a tasting');
+
   const { token = '' } = useParams<{ token: string }>();
   const navigate = useNavigate();
   const { user, login, loading } = useAuth();
@@ -160,7 +163,7 @@ export function PanelistKitJoinPage() {
       navigate('/panelist');
     } catch (err) {
       setMessageType('error');
-      setMessage(err instanceof Error ? err.message : 'Unable to open your task list.');
+      setMessage(err instanceof Error ? err.message : 'Unable to open your tasting inbox.');
     }
   };
 
@@ -263,7 +266,7 @@ export function PanelistKitJoinPage() {
             {needsClaim || claimKit.isPending ? <div className="mt-4 flex items-center gap-2 rounded-md bg-blue-50 p-3 text-sm text-blue-900"><RefreshCw className={`size-4 ${claimKit.isPending ? 'animate-spin' : ''}`} />{claimKit.isPending ? 'Claiming this box…' : 'Connecting this box to your account…'}</div> : <div className="mt-4 flex items-center gap-2 rounded-md bg-emerald-50 p-3 text-sm font-medium text-emerald-900"><CheckCircle2 className="size-4" />Box claimed for {user.name}</div>}
             <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-md border border-slate-300 p-4 text-sm leading-6 text-slate-700"><input type="checkbox" checked={boxReady} onChange={event => setBoxReady(event.target.checked)} className="mt-1 size-5 accent-slate-900" /><span><strong className="block text-slate-950">This is my box and it is safe to open</strong>The printed code is {invite.kitCode}, the package is not damaged, and I have no allergy concerns.</span></label>
             <details className="group mt-3 rounded-md bg-slate-50 px-3 py-2.5"><summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-slate-700"><span className="flex items-center gap-2"><ShieldCheck className="size-4" />Storage and tasting instructions</span><ChevronDown className="size-4 transition-transform group-open:rotate-180" /></summary><p className="mt-3 whitespace-pre-line border-t border-slate-200 pt-3 text-sm leading-6 text-slate-700">{invite.handlingInstructions || 'Follow the instructions included in your tasting box.'}</p></details>
-            <Button onClick={handleBegin} disabled={!canBegin || hasBlockingIssue || markStarted.isPending || claimKit.isPending} className="mt-5 h-12 w-full bg-slate-900 text-base hover:bg-slate-800"><ClipboardList className="size-5" />{markStarted.isPending ? 'Opening tasks…' : `See my ${assignedTaskCount} tasting task${assignedTaskCount === 1 ? '' : 's'}`}</Button>
+            <Button onClick={handleBegin} disabled={!canBegin || hasBlockingIssue || markStarted.isPending || claimKit.isPending} className="mt-5 h-12 w-full bg-slate-900 text-base hover:bg-slate-800"><ClipboardList className="size-5" />{markStarted.isPending ? 'Opening tastings…' : `See my ${assignedTaskCount} tasting${assignedTaskCount === 1 ? '' : 's'}`}</Button>
           </section>
         )}
 

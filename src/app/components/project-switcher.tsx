@@ -126,7 +126,7 @@ export function ProjectSwitcher() {
           </span>
         </span>
         {decision && (
-          <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${decisionStyles[decision]}`}>
+          <span className={`rounded-full border px-2 py-0.5 text-xs font-bold ${decisionStyles[decision]}`}>
             {decision}
           </span>
         )}
@@ -142,12 +142,13 @@ export function ProjectSwitcher() {
           type="button"
           data-testid="project-switcher-trigger"
           aria-label={`Current project: ${selectedName}. Switch project`}
-          className="flex min-w-0 max-w-[12rem] items-center gap-2 rounded-md border border-[var(--brand-border)] bg-white px-2.5 py-1.5 text-left transition-colors hover:bg-[var(--brand-soft)] sm:max-w-[20rem]"
+          title={selectedName}
+          className="flex min-h-11 min-w-0 max-w-[12rem] items-center gap-2 rounded-md border border-[var(--brand-border)] bg-[var(--brand-soft)] px-2.5 py-1.5 text-left transition-colors hover:bg-[var(--brand-soft)] sm:max-w-[20rem]"
         >
           <FolderKanban className="size-4 shrink-0 text-[var(--brand)]" />
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-xs font-semibold text-slate-900 sm:text-sm">{selectedName}</span>
-            <span className="hidden truncate text-[11px] text-slate-500 sm:block">
+            <span className="block truncate text-sm font-semibold text-slate-900">{selectedName}</span>
+            <span className="hidden truncate text-xs text-slate-500 sm:block">
               {selectedFoodType}{selectedDecision ? ` · ${selectedDecision}` : ''}
             </span>
           </span>

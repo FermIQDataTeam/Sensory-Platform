@@ -22,15 +22,15 @@ import { firstResponseTimestamp, responseRepeatWindow } from '../lib/response-re
 export function PanelistDashboard() {
   const { user } = useAuth();
   const userId = user?.id ?? ''
-  const { data: products = [], isLoading: productsLoading, isError: productsError } = useActiveProducts()
-  const { data: userResponses = [], isLoading: responsesLoading, isError: responsesError } = useUserResponses(userId)
-  const { data: conceptTests = [], isLoading: conceptsLoading, isError: conceptsError } = useConceptTestsForPanelist(conceptSurveysVisible ? userId : '')
-  const { data: conceptResponses = [], isLoading: conceptResponsesLoading, isError: conceptResponsesError } = useConceptResponses(conceptSurveysVisible ? userId : '')
+  const { data: products = [], isLoading: productsLoading, isError: productsError, refetch: retryProducts } = useActiveProducts()
+  const { data: userResponses = [], isLoading: responsesLoading, isError: responsesError, refetch: retryResponses } = useUserResponses(userId)
+  const { data: conceptTests = [], isLoading: conceptsLoading, isError: conceptsError, refetch: retryConcepts } = useConceptTestsForPanelist(conceptSurveysVisible ? userId : '')
+  const { data: conceptResponses = [], isLoading: conceptResponsesLoading, isError: conceptResponsesError, refetch: retryConceptResponses } = useConceptResponses(conceptSurveysVisible ? userId : '')
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   const loading = productsLoading || responsesLoading || conceptsLoading || conceptResponsesLoading
   const fetchError = (productsError || responsesError || conceptsError || conceptResponsesError)
-    ? 'Unable to load tastings. Please check your connection and refresh the page.'
+    ? 'Unable to load tastings. Check your connection and try again.'
     : ''
 
   const assignedProducts = products.filter(product => isPanelistAssignedToProduct(product, userId));
@@ -62,7 +62,7 @@ export function PanelistDashboard() {
           <h1 className="text-2xl font-bold tracking-tight text-slate-950">Your tasting inbox</h1>
         </div>
         {!loading && !fetchError && <div className="flex flex-wrap gap-3 text-sm text-slate-600">
-          <span><strong>{availableProducts.length}</strong> tasting tasks left</span>
+          <span><strong>{availableProducts.length}</strong> {availableProducts.length === 1 ? 'tasting' : 'tastings'} left</span>
           {availableConceptTests.length>0 && <span>{availableConceptTests.length} concept tasks left</span>}
           <span>{completedProductsList.length + completedConceptIds.size} completed</span>
         </div>}
@@ -71,7 +71,14 @@ export function PanelistDashboard() {
       {fetchError && (
         <Alert variant="destructive">
           <AlertCircle className="size-4" />
-          <AlertDescription>{fetchError}</AlertDescription>
+          <AlertDescription>{fetchError}
+            <Button variant="outline" className="min-h-11" onClick={() => {
+              if (productsError) void retryProducts();
+              if (responsesError) void retryResponses();
+              if (conceptSurveysVisible && conceptsError) void retryConcepts();
+              if (conceptSurveysVisible && conceptResponsesError) void retryConceptResponses();
+            }}>Try again</Button>
+          </AlertDescription>
         </Alert>
       )}
 
@@ -97,7 +104,7 @@ export function PanelistDashboard() {
               const link = started ? (product.isMultiSample?'/multi-sample/':'/questionnaire/')+product.id : summary.route;
               return <li key={product.id} className={'rounded-2xl border p-4 sm:p-6 '+(primary?'border-emerald-200 bg-gradient-to-br from-emerald-50 to-white':'border-slate-200 bg-white')}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-bold uppercase tracking-widest text-slate-700">{serving?.position?'Sample '+serving.position+' of '+serving.codes.length:'Task '+(index+1)+' of '+availableProducts.length}</span>
+                  <span className="text-xs font-bold uppercase tracking-widest text-slate-700">{serving?.position?'Sample '+serving.position+' of '+serving.codes.length:'Tasting '+(index+1)+' of '+availableProducts.length}</span>
                   <span className="flex items-center gap-2 text-sm font-semibold text-slate-700">{blocked?<><LockKeyhole className="size-4"/>Locked</>:started?'In progress':'Ready'}</span>
                 </div>
                 <div className="mt-3 flex flex-col items-center gap-4 sm:flex-row-reverse">
@@ -112,7 +119,7 @@ export function PanelistDashboard() {
                   </div>
                 </div>
                 {blocked ? <p className="mt-3 text-sm font-medium text-slate-700">{blocked}</p> :
-                <Button asChild variant={primary?'default':'outline'} className="mt-4 h-12 w-full rounded-xl"><Link to={link}>{started?'Resume tasting':index===0?'Start this task':'Open task '+(index+1)}<ArrowRight className="size-4"/></Link></Button>}
+                <Button asChild variant={primary?'default':'outline'} className="mt-4 h-12 w-full rounded-xl"><Link to={link}>{started?'Resume tasting':index===0?'Open tasting':'Open tasting '+(index+1)}<ArrowRight className="size-4"/></Link></Button>}
               </li>;
             })}
           </ol>
@@ -260,7 +267,7 @@ export function PanelistDashboard() {
                       </div>
                     ) : (
                       <div className="p-3 bg-slate-50 rounded-lg border border-slate-200">
-                        <p className="text-sm font-medium text-slate-900"><CheckCircle2 className="size-4 inline mr-1" />Questionnaire locked</p>
+                        <p className="text-sm font-medium text-slate-900"><CheckCircle2 className="size-4 inline mr-1" />Tasting locked</p>
                         <p className="text-xs text-slate-700 mt-1">{positions.get(product.id)?.blocked ?? 'The 30-minute window for adding another run has ended.'}</p>
                       </div>
                     )}
@@ -316,7 +323,8 @@ export function PanelistDashboard() {
           <CardContent className="pt-12 pb-12 text-center">
             <ClipboardList className="size-16 text-slate-500 mx-auto mb-4" />
             <h3 className="text-xl font-bold text-slate-700 mb-2">Your inbox is clear</h3>
-            <p className="text-slate-700">New tasks appear here as soon as the study team assigns a tasting box. You can also open your assigned tasting from its QR code.</p>
+            <p className="text-slate-700">Your assigned tastings will appear here. If you received a box, use the code on the insert.</p>
+            <Button asChild variant="outline" className="mt-4 min-h-11"><Link to="/join">Enter box code</Link></Button>
           </CardContent>
         </Card>
       )}

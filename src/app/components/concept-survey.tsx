@@ -265,7 +265,7 @@ function QuestionCard({
             <div className="flex items-start justify-between gap-2">
               <p id={questionLabelId} className="text-sm font-medium text-slate-900 leading-snug">{question.text}</p>
               {question.required && (
-                <span className="text-[11px] text-rose-500 font-semibold flex-shrink-0">Required</span>
+                <span className="text-xs text-rose-500 font-semibold flex-shrink-0">Required</span>
               )}
             </div>
             {question.type === 'scale' && (
@@ -414,7 +414,7 @@ function ImageChoiceInput({
           }`}>
             <CheckCircle2 className="size-3" />
           </span>
-          <span className="absolute bottom-1.5 left-1.5 rounded-md bg-slate-950/75 px-1.5 py-0.5 text-[11px] font-semibold text-white">
+          <span className="absolute bottom-1.5 left-1.5 rounded-md bg-slate-950/75 px-1.5 py-0.5 text-xs font-semibold text-white">
             Option {i + 1}
           </span>
         </button>

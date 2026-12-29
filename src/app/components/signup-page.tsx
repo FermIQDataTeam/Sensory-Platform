@@ -1,3 +1,4 @@
+import { usePageTitle } from '../lib/use-page-title';
 import { useState, type CSSProperties } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Button } from './ui/button';
@@ -56,6 +57,7 @@ export function SignupPage({ onBack, branding }: Props) {
     return msg;
   }
 
+  usePageTitle('Request workspace access');
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
@@ -104,14 +106,14 @@ export function SignupPage({ onBack, branding }: Props) {
 
   if (success) {
     return (
-      <div className="tenant-auth-form flex min-h-screen items-center justify-center p-6" style={brandStyles}>
+      <div className="tenant-auth-form flex min-h-svh items-center justify-center p-6" style={brandStyles}>
         <div className="max-w-md w-full">
           <Card className="border-[var(--brand-border)] shadow-sm">
             <CardContent className="pt-8 pb-8 text-center space-y-4">
               <CheckCircle2 className="size-16 text-emerald-600 mx-auto" />
               <h2 className="text-2xl font-bold text-slate-900">Request sent</h2>
               <p className="text-slate-700">Your company email is recognized. An existing admin needs to approve your access before you can enter the workspace.</p>
-              <Button onClick={onBack} className="tenant-auth-primary w-full">
+              <Button onClick={onBack} className="tenant-auth-primary min-h-11 w-full">
                 Sign In
               </Button>
             </CardContent>
@@ -122,7 +124,7 @@ export function SignupPage({ onBack, branding }: Props) {
   }
 
   return (
-    <div className="tenant-auth-form flex min-h-screen items-center justify-center p-6" style={brandStyles}>
+    <div className="tenant-auth-form flex min-h-svh items-center justify-center p-6" style={brandStyles}>
       <div className="max-w-md w-full">
         <Card className="border-[var(--brand-border)] shadow-sm">
           <CardHeader className="space-y-2">
@@ -185,11 +187,11 @@ export function SignupPage({ onBack, branding }: Props) {
                   required
                   minLength={8}
                 />
-                <p className="text-xs text-slate-500">Min 8 characters, one uppercase letter, one number.</p>
+                <p className="text-sm text-slate-600">Use at least 8 characters, one uppercase letter and one number.</p>
               </div>
               <div className="tenant-brand-soft space-y-2 rounded-lg border border-[var(--brand-border)] p-3">
-                <p className="text-xs text-slate-700 font-medium">Workspace access terms</p>
-                <p className="text-xs text-slate-500">
+                <p className="text-sm text-slate-700 font-medium">Workspace access terms</p>
+                <p className="text-sm text-slate-600">
                   Your name and email will be stored so an existing admin can review your workspace access request.
                 </p>
                 <label className="flex items-start gap-2 cursor-pointer">
@@ -201,7 +203,7 @@ export function SignupPage({ onBack, branding }: Props) {
                     style={{ accentColor: 'var(--brand)' }}
                     required
                   />
-                  <span className="text-xs text-slate-700">
+                  <span className="text-sm text-slate-700">
                     I agree to the{' '}
                     <a href="/privacy" className="tenant-auth-link font-semibold underline underline-offset-2">Privacy Policy</a> and{' '}
                     <a href="/terms" className="tenant-auth-link font-semibold underline underline-offset-2">Terms of Use</a>.
@@ -216,7 +218,7 @@ export function SignupPage({ onBack, branding }: Props) {
               )}
               <Button
                 type="submit"
-                className="tenant-auth-primary w-full"
+                className="tenant-auth-primary min-h-11 w-full"
                 disabled={loading || !consentGiven}
               >
                 {loading ? 'Sending request…' : 'Request workspace access'}

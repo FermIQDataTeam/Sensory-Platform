@@ -295,7 +295,7 @@ function PresetButtons({
 }) {
   return (
     <div className="space-y-1.5">
-      <p className="text-[11px] font-semibold text-slate-600">{label}</p>
+      <p className="text-xs font-semibold text-slate-600">{label}</p>
       <div className="flex flex-wrap gap-1.5">
         {presets.map(preset => (
           <button

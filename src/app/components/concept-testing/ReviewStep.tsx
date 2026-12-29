@@ -148,7 +148,7 @@ export function ReviewStep({
             {selectedImageEntries.map(({ image, review, originalIndex }, index) => (
               <div key={`${image}-${originalIndex}`} className="w-28 shrink-0">
                 <img src={image} alt={`Selected concept visual ${index + 1}`} loading="lazy" decoding="async" className="aspect-square w-full rounded-lg border border-slate-200 object-cover" />
-                <span className={`mt-1.5 inline-flex rounded-full border px-2 py-0.5 text-[11px] font-semibold ${visualStatusClasses(review?.status)}`}>
+                <span className={`mt-1.5 inline-flex rounded-full border px-2 py-0.5 text-xs font-semibold ${visualStatusClasses(review?.status)}`}>
                   {visualStatusLabel(review?.status)}
                 </span>
               </div>
@@ -173,7 +173,7 @@ export function ReviewStep({
               <li key={question.id} className="flex items-start gap-2 text-sm text-slate-700">
                 <span className="w-5 shrink-0 text-xs font-semibold text-slate-500">{index + 1}.</span>
                 <span className="min-w-0 flex-1 truncate">{question.text || 'Empty question'}</span>
-                <span className={`shrink-0 rounded-full px-1.5 py-0.5 text-[11px] font-semibold ${CATEGORY_COLORS[question.category]}`}>{question.category}</span>
+                <span className={`shrink-0 rounded-full px-1.5 py-0.5 text-xs font-semibold ${CATEGORY_COLORS[question.category]}`}>{question.category}</span>
               </li>
             ))}
           </ol>

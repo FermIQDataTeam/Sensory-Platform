@@ -42,7 +42,7 @@ function ProjectTable({ entries, onOpen, onDeleteRequest }: {
     <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
       <table className="w-full text-left text-xs">
         <thead>
-          <tr className="border-b border-slate-200 text-[11px] uppercase tracking-wide text-slate-500">
+          <tr className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
             <th className="px-3 py-2 font-semibold">Project</th>
             <th className="px-3 py-2 font-semibold">Category</th>
             <th className="min-w-[24rem] px-3 py-2 font-semibold">Workflow</th>
@@ -83,7 +83,7 @@ function ProjectTable({ entries, onOpen, onDeleteRequest }: {
                       to={status.nextAction.path}
                       onClick={() => onOpen(entry)}
                       title={status.nextAction.label}
-                      className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-bold transition-colors hover:opacity-90 ${toneSolidClasses(status.nextAction.tone)}`}
+                      className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-bold transition-colors hover:opacity-90 ${toneSolidClasses(status.nextAction.tone)}`}
                     >
                       Go <ArrowRight className="size-3" />
                     </Link>

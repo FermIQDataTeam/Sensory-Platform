@@ -605,16 +605,16 @@ export function useConceptTest(conceptId: string | undefined) {
   })
 }
 
-export function useAdminConceptTests() {
-  return useQuery({ queryKey: queryKeys.adminConceptTests, queryFn: fetchConceptTestsForAdmin })
+export function useAdminConceptTests(enabled = true) {
+  return useQuery({ enabled, queryKey: queryKeys.adminConceptTests, queryFn: fetchConceptTestsForAdmin })
 }
 
-export function useStudyConceptTests() {
-  return useQuery({ queryKey: queryKeys.studyConceptTests, queryFn: fetchConceptTestsForStudyDashboard })
+export function useStudyConceptTests(enabled = true) {
+  return useQuery({ enabled, queryKey: queryKeys.studyConceptTests, queryFn: fetchConceptTestsForStudyDashboard })
 }
 
-export function useConceptResponseCounts() {
-  return useQuery({ queryKey: queryKeys.conceptResponseCounts, queryFn: fetchConceptResponseCounts })
+export function useConceptResponseCounts(enabled = true) {
+  return useQuery({ enabled, queryKey: queryKeys.conceptResponseCounts, queryFn: fetchConceptResponseCounts })
 }
 
 export function useConceptTestResponses(conceptId: string | undefined, enabled = true) {
@@ -634,8 +634,8 @@ export function useConceptResponsesForTests(conceptIds: readonly string[]) {
   })
 }
 
-export function useCommercializationReports() {
-  return useQuery({ queryKey: queryKeys.commercializationReports, queryFn: fetchCommercializationReports })
+export function useCommercializationReports(enabled = true) {
+  return useQuery({ enabled, queryKey: queryKeys.commercializationReports, queryFn: fetchCommercializationReports })
 }
 
 export function useEvidenceBundles(projectId?: string) {

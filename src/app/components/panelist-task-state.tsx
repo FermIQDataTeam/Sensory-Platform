@@ -29,7 +29,7 @@ export function PanelistTaskUnavailable({
       </Alert>
       <div className="flex flex-col gap-2 sm:flex-row">
         {onRetry && <Button className="flex-1" onClick={onRetry}>Try again</Button>}
-        <Button variant="outline" className="flex-1" onClick={onBack}>Back to task list</Button>
+        <Button variant="outline" className="flex-1" onClick={onBack}>Back to tasting inbox</Button>
       </div>
     </div>
   );
@@ -62,10 +62,10 @@ export function PanelistSubmissionSuccess({
               <AlertCircle className="size-4" />
               <AlertDescription>{warning}</AlertDescription>
             </Alert>
-            <Button className="w-full" onClick={onBack}>Return to task list</Button>
+            <Button className="w-full" onClick={onBack}>Return to tasting inbox</Button>
           </>
         ) : (
-          <p className="text-xs text-slate-600" aria-live="polite">Returning to your task list…</p>
+          <p className="text-xs text-slate-600" aria-live="polite">Returning to your tasting inbox…</p>
         )}
       </CardContent>
     </Card>

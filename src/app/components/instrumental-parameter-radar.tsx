@@ -502,7 +502,7 @@ export function InstrumentalParameterRadar({
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center justify-between gap-2 text-sm font-semibold text-slate-900">
                         {option.label}
-                        <span className="shrink-0 rounded bg-white/80 px-1.5 py-0.5 text-[11px] font-semibold text-slate-600">{availableCount}</span>
+                        <span className="shrink-0 rounded bg-white/80 px-1.5 py-0.5 text-xs font-semibold text-slate-600">{availableCount}</span>
                       </span>
                       <span className="mt-1 block text-xs leading-5 text-slate-600">{option.description}</span>
                     </span>
@@ -671,12 +671,12 @@ export function InstrumentalParameterRadar({
                 return (
                   <div key={axis.key}>
                     {workspaceMode === 'custom' && eligible && index === 0 && (
-                      <p className="mb-1 px-2 py-1 text-[11px] font-semibold text-slate-600">
+                      <p className="mb-1 px-2 py-1 text-xs font-semibold text-slate-600">
                         Available for selected charts
                       </p>
                     )}
                     {showUnavailableHeading && (
-                      <p className="mb-1 mt-3 border-t border-slate-200 px-2 pt-3 text-[11px] font-semibold text-slate-600">
+                      <p className="mb-1 mt-3 border-t border-slate-200 px-2 pt-3 text-xs font-semibold text-slate-600">
                         Unavailable for selected charts
                       </p>
                     )}
@@ -791,7 +791,7 @@ export function InstrumentalParameterRadar({
                             : `${group.unit ? `Values in ${group.unit}` : 'Imported values'} · ${group.axes.length} parameter${group.axes.length === 1 ? '' : 's'}`}
                         </p>
                       </div>
-                      <span className="rounded-md bg-slate-100 px-2 py-1 text-[11px] font-semibold text-slate-700">
+                      <span className="rounded-md bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-700">
                         {group.kind === 'range-band' ? 'Range distribution' : showAsDeviation ? 'Relative comparison' : 'Direct scale'}
                       </span>
                     </div>

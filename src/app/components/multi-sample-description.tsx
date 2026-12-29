@@ -229,7 +229,7 @@ export function MultiSampleDescription() {
           className="min-h-11 sm:flex-1"
         >
           <Layers className="size-4 mr-2" />
-          Begin Triangle Test
+          Continue to samples
         </Button>
       </div>
     </div>

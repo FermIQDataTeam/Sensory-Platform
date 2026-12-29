@@ -104,13 +104,13 @@ async function fits(page: Page, width: number) {
 
 test('triangle actions and all sample codes fit a small phone', async ({ page }) => {
   await openAs(page, 'panelist', '/multi-sample-info/' + triangleId);
-  const start = page.getByRole('button', { name: 'Begin Triangle Test' });
+  const start = page.getByRole('button', { name: 'Continue to samples' });
   await expect(start).toBeVisible();
   await fits(page, 320);
   await start.click();
   await expect(page.getByText(/coded servings sequentially/)).toBeVisible();
   await fits(page, 320);
-  await page.getByRole('button', { name: 'Begin Evaluation' }).click();
+  await page.getByRole('button', { name: 'Start rating' }).click();
   await expect(page.getByRole('button', { name: '9 Like extremely' })).toBeVisible();
   await fits(page, 320);
 });
@@ -118,7 +118,7 @@ test('triangle actions and all sample codes fit a small phone', async ({ page })
 test('triangle submission keeps the serving order and both cleansing intervals', async ({ page }) => {
   await page.clock.install();
   await openAs(page, 'panelist', '/multi-sample/' + triangleId);
-  await page.getByRole('button', { name: 'Begin Evaluation' }).click();
+  await page.getByRole('button', { name: 'Start rating' }).click();
   const codes: string[] = [];
   const button = (name: string | RegExp) =>
     page.getByRole('button', { name, exact: typeof name === 'string' });
@@ -174,7 +174,7 @@ test('settings and roster actions fit phone and tablet widths', async ({ page })
 
 test('definitions open on demand and keyboard scores stay uncovered', async ({ page, isMobile }) => {
   await openAs(page, 'panelist', '/questionnaire/' + sampleId);
-  await page.getByRole('button', { name: 'Begin Evaluation' }).click();
+  await page.getByRole('button', { name: 'Start rating' }).click();
   await fits(page, 390);
   const term = page.getByRole('button', { name: /definition.*overall/i }).first();
   if (isMobile) await term.tap();
@@ -214,7 +214,7 @@ test('definitions open on demand and keyboard scores stay uncovered', async ({ p
     submitted = route.request().postDataJSON();
     return route.fulfill({ json: submitted });
   });
-  await page.getByRole('button', { name: 'Submit Questionnaire' }).click();
+  await page.getByRole('button', { name: 'Submit questionnaire' }).click();
   await expect(page.getByText('Response submitted', { exact: true })).toBeVisible();
   expect(submitted).toMatchObject([{ sample_code: '709', presentation_order: ['709'] }]);
   expect((submitted as { hedonic_scores: unknown }[])[0].hedonic_scores).toEqual({
@@ -310,9 +310,9 @@ test('removing a descriptor removes its intensity and a blank form cannot be sub
   });
   const button = (name: string | RegExp) =>
     page.getByRole('button', { name, exact: typeof name === 'string' });
-  await button(/Begin Evaluation/).click();
+  await button(/Start rating/).click();
   await button('Review all').click();
-  await expect(button('Submit Questionnaire')).toBeDisabled();
+  await expect(button('Submit questionnaire')).toBeDisabled();
   await button('Back to tasting').click();
   const creamy = page.getByRole('checkbox', { name: 'Creamy', exact: true });
   await creamy.check();
@@ -333,7 +333,7 @@ test('removing a descriptor removes its intensity and a blank form cannot be sub
     submitted = route.request().postDataJSON();
     return route.fulfill({ json: submitted });
   });
-  await button('Submit Questionnaire').click();
+  await button('Submit questionnaire').click();
   await expect(page.getByText('Response submitted', { exact: true })).toBeVisible();
   expect(submitted).toMatchObject([
     { comments: 'A test comment', cata_attributes: [], intensity_ratings: {} },
@@ -412,8 +412,8 @@ test('study tools show assigned QR links and a read-only preview', async ({ page
   expect((await file).suggestedFilename()).toBe('tasting-' + sampleId + '.svg');
   await page.keyboard.press('Escape');
   await study.getByRole('button', { name: 'Preview as panelist' }).click();
-  await dialog.getByRole('button', { name: 'Start Questionnaire' }).click();
-  await dialog.getByRole('button', { name: 'Begin Evaluation' }).click();
+  await dialog.getByRole('button', { name: 'Continue to sample' }).click();
+  await dialog.getByRole('button', { name: 'Start rating' }).click();
   const rating = dialog.getByRole('button', { name: '7 Like moderately' });
   await rating.click();
   await expect(rating).toHaveAttribute('aria-pressed', 'true');
@@ -427,8 +427,8 @@ test('study tools show assigned QR links and a read-only preview', async ({ page
   );
   await page.keyboard.press('Escape');
   await triangle.getByRole('button', { name: 'Preview as panelist' }).click();
-  await dialog.getByRole('button', { name: 'Begin Triangle Test' }).click();
-  await dialog.getByRole('button', { name: 'Begin Evaluation' }).click();
+  await dialog.getByRole('button', { name: 'Continue to samples' }).click();
+  await dialog.getByRole('button', { name: 'Start rating' }).click();
   await expect(dialog.getByRole('button', { name: '9 Like extremely' })).toBeVisible();
   await page.keyboard.press('Escape');
   expect(writes).toEqual([]);
@@ -476,7 +476,7 @@ test('unassigned QR destination stays blocked and respects reduced motion', asyn
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openAs(page, 'panelist', '/questionnaire-info/' + sampleId, { assigned_panelist_ids: [] });
   await expect(page.getByText('This task is no longer assigned or active.')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Start Questionnaire' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Continue to sample' })).toHaveCount(0);
   const back = page.getByRole('main').getByRole('button').last();
   expect(
     await back.evaluate((el) =>
@@ -499,4 +499,37 @@ test('switch motion responds to system preferences', async ({ page }) => {
   await expect(toggle).toHaveAttribute('aria-checked', before === 'true' ? 'false' : 'true');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(thumb).not.toHaveCSS('transition-timing-function', /1\.65/);
+});
+
+test('study actions fit, filters recover and hidden tools stay idle', async ({ page, isMobile }, testInfo) => {
+  const hiddenRequests: string[] = [];
+  page.on('request', request => {
+    const path = new URL(request.url()).pathname;
+    if (/\/rest\/v1\/(rpc\/)?(concept_tests|concept_responses|commercialization_reports|get_concept_response_counts)/.test(path))
+      hiddenRequests.push(path);
+  });
+  await openAs(page, 'admin', '/admin');
+  await expect(page).toHaveTitle('Studies | Sensory Platform');
+  const study = page.getByRole('group', { name: 'Test product', exact: true });
+  await expect(study).toBeVisible();
+  await fits(page, isMobile ? 320 : 1280);
+  const actions = study.getByRole('button');
+  const boxes = await actions.evaluateAll(buttons => buttons.map(button => {
+    const { x, y, width, height } = button.getBoundingClientRect();
+    return { x, y, width, height, clipped: button.scrollWidth > button.clientWidth + 1 };
+  }));
+  expect(boxes.length).toBeGreaterThanOrEqual(4);
+  for (const [index, box] of boxes.entries()) {
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(box.clipped).toBe(false);
+    for (const other of boxes.slice(index + 1)) {
+      expect(box.x + box.width <= other.x || other.x + other.width <= box.x ||
+        box.y + box.height <= other.y || other.y + other.height <= box.y).toBe(true);
+    }
+  }
+  await testInfo.attach('study-layout', { body: await study.screenshot({ animations: 'disabled' }), contentType: 'image/png' });
+  await page.getByLabel('Search studies').fill('missing item');
+  await page.getByRole('button', { name: 'Clear filters' }).click();
+  await expect(study).toBeVisible();
+  expect(hiddenRequests).toEqual([]);
 });

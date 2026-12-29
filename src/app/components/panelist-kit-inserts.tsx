@@ -187,7 +187,7 @@ function KitInsertCard({ kit, product, instructions, assignedTasks, verifiedAlle
           </p>
         </div>
         <div className="rounded-md border border-slate-200 px-3 py-2 text-right">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Box code</p>
+          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Box code</p>
           <p className="font-mono text-lg font-bold tracking-wider">{kit.kitCode}</p>
         </div>
       </div>
@@ -203,9 +203,9 @@ function KitInsertCard({ kit, product, instructions, assignedTasks, verifiedAlle
           <p className="text-center text-xs leading-5 text-slate-600">Optional phone shortcut. Your assigned tasks are also waiting in your account on a laptop or tablet.</p>
           {kit.manualCode && (
             <div className="rounded-md border border-slate-300 bg-slate-50 px-3 py-2 text-center">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Use the box code instead</p>
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Use the box code instead</p>
               <p className="mt-1 font-mono text-base font-bold tracking-wider text-slate-950">{kit.manualCode}</p>
-              <p className="mt-1 break-all text-[11px] leading-4 text-slate-600">{manualUrl}</p>
+              <p className="mt-1 break-all text-xs leading-4 text-slate-600">{manualUrl}</p>
             </div>
           )}
         </div>
@@ -629,7 +629,7 @@ export function PanelistKitInserts({
                       <label className={`flex cursor-pointer items-start gap-3 px-3 py-3 transition-colors ${selected ? 'bg-slate-100' : 'bg-white hover:bg-slate-50'}`}>
                         <input type="checkbox" checked={selected} disabled={task.id === product.id} onChange={() => toggleSelectedProduct(task.id)} className="mt-1 size-4 accent-slate-900" />
                         <span className="min-w-0 flex-1">
-                          <span className="flex flex-wrap items-center gap-1.5"><span className="text-sm font-semibold text-slate-900">{summary?.label ?? getBlindStudyDisplayName(task)}</span>{task.id === product.id && <Badge variant="outline" className="border-slate-300 text-[10px] text-slate-600">Primary</Badge>}</span>
+                          <span className="flex flex-wrap items-center gap-1.5"><span className="text-sm font-semibold text-slate-900">{summary?.label ?? getBlindStudyDisplayName(task)}</span>{task.id === product.id && <Badge variant="outline" className="border-slate-300 text-xs text-slate-600">Primary</Badge>}</span>
                           {summary && <span className="mt-0.5 block text-xs text-slate-500">{summary.sampleCue} · {summary.estimate}</span>}
                         </span>
                       </label>

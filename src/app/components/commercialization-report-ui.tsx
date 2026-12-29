@@ -51,7 +51,7 @@ export function ReportBrandStrip({ settings }: { settings?: WorkspaceSettings | 
       {settings?.logoUrl ? (
         <img src={settings.logoUrl} alt={`${orgName} logo`} decoding="async" className="h-7 w-auto object-contain" />
       ) : orgName === DEFAULT_REPORT_ORGANIZATION_NAME ? (
-        <NfiBrandLockup markSize={28} textClassName="text-slate-700 [&_div]:text-[11px]" />
+        <NfiBrandLockup markSize={28} textClassName="text-slate-700 [&_div]:text-xs" />
       ) : (
         <span className="text-sm font-semibold text-slate-700">{orgName}</span>
       )}
@@ -67,7 +67,7 @@ export function MetricTile({ label, value, sub }: { label: string; value: string
     <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5">
       <div className="text-lg font-bold text-slate-900">{value}</div>
       <div className="text-xs font-semibold text-slate-700">{label}</div>
-      {sub && <div className="text-[11px] text-slate-500">{sub}</div>}
+      {sub && <div className="text-xs text-slate-500">{sub}</div>}
     </div>
   );
 }
@@ -130,7 +130,7 @@ export function ReportCoverHeader({ settings, sampleName, foodTypeLabel, decisio
             {settings?.logoUrl ? (
               <img src={settings.logoUrl} alt={`${orgName} logo`} decoding="async" className="h-7 w-auto object-contain" />
             ) : orgName === DEFAULT_REPORT_ORGANIZATION_NAME ? (
-              <NfiBrandLockup markSize={28} textClassName="text-slate-700 [&_div]:text-[11px]" />
+              <NfiBrandLockup markSize={28} textClassName="text-slate-700 [&_div]:text-xs" />
             ) : null}
             {(settings?.logoUrl || orgName !== DEFAULT_REPORT_ORGANIZATION_NAME) && (
               <span className="text-sm font-semibold text-slate-500">{orgName}</span>

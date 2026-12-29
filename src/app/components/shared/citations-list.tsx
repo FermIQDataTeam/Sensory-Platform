@@ -114,7 +114,7 @@ function CitationMarker({ citation, label }: { citation: LiteratureCitation; lab
         onClick={() => void open()}
         aria-label={`Open source ${label}: ${citation.title}`}
         title={failed ? 'Article unavailable. Check the citations list for details.' : citation.title}
-        className={`rounded border px-1 text-[10px] font-semibold no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${failed ? 'border-rose-300 bg-rose-50 text-rose-800' : 'border-slate-300 bg-slate-50 text-blue-800 hover:bg-slate-100 hover:text-blue-950'}`}
+        className={`rounded border px-1 text-xs font-semibold no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${failed ? 'border-rose-300 bg-rose-50 text-rose-800' : 'border-slate-300 bg-slate-50 text-blue-800 hover:bg-slate-100 hover:text-blue-950'}`}
       >
         {label}
       </button>

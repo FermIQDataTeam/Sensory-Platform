@@ -1,3 +1,4 @@
+import { usePageTitle } from '../lib/use-page-title';
 import { ArrowLeft, FileText, Scale, ShieldCheck, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 
@@ -9,6 +10,7 @@ function LegalShell({ title, subtitle, icon: Icon, children }: {
   icon: LucideIcon;
   children: ReactNode;
 }) {
+  usePageTitle(title);
   return (
     <div className="min-h-screen bg-slate-50">
       <div className="mx-auto max-w-4xl px-6 py-10">

@@ -84,7 +84,7 @@ export function FormulationContextStrip({
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-sm font-bold text-slate-900">{copy.title}</h2>
               {!isLoading && current.length > 0 && (
-                <span className="text-[11px] font-semibold text-slate-500">
+                <span className="text-xs font-semibold text-slate-500">
                   {reviewed.length}/{current.length} current formulation{current.length === 1 ? '' : 's'} reviewed
                 </span>
               )}

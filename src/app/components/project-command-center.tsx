@@ -1,3 +1,4 @@
+import { generationVisible } from '../lib/generation-ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import {
@@ -232,8 +233,8 @@ export function ProjectCommandCenter() {
   const { data: workspaceSettings } = useWorkspaceSettings();
   const { data: auditEvents = [] } = useAuditEvents();
   const { data: decisionRecords = [] } = useDecisionRecords();
-  const { data: conceptTests = [] } = useAdminConceptTests();
-  const { data: reports = [] } = useCommercializationReports();
+  const { data: conceptTests = [] } = useAdminConceptTests(generationVisible);
+  const { data: reports = [] } = useCommercializationReports(generationVisible);
   const { data: products = [] } = useProducts();
   const { data: instrumentalDataset } = useInstrumentalDataset(true);
   const renameProject = useRenameProject();

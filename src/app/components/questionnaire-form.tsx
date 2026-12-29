@@ -10,14 +10,12 @@ import {
   fetchLatestUserResponse,
   fetchUserResponseAtRun,
   insertResponse,
-  markPanelistKitSubmitted,
 } from '../lib/database';
 import { AlertCircle, ChevronLeft } from 'lucide-react';
 import { getBlindStudyDisplayName } from '../lib/blind-study';
 import { useServingPosition } from '../lib/use-serving-position';
 import { useScrollToTop } from '../lib/use-scroll-to-top';
-import { queryClient } from '../lib/query-client';
-import { queryKeys } from '../lib/hooks';
+import { finishTasting } from '../lib/finish-tasting';
 import { DEFAULT_SURVEY_SECTIONS } from '../lib/survey-sections';
 import {
   PanelistSubmissionSuccess,
@@ -88,7 +86,7 @@ export function QuestionnaireForm() {
       })
       .catch(() => {
         setProductError(
-          'This study could not be loaded. Check your connection, or return to your task list and try again.',
+          'This study could not be loaded. Check your connection, or return to your tasting inbox and try again.',
         );
         setProductLoading(false);
       });
@@ -230,33 +228,10 @@ export function QuestionnaireForm() {
         presentationOrder:
           serving.codes ?? (product?.blinded && product.blindCode ? [product.blindCode] : undefined),
       });
-      try {
-        const kitToken = sessionStorage.getItem(`panelist_kit_token_${productId}`);
-        const manualCode = sessionStorage.getItem(`panelist_kit_manual_code_${productId}`);
-        if (kitToken || manualCode) {
-          try {
-            await markPanelistKitSubmitted({ token: kitToken, manualCode });
-            sessionStorage.removeItem(`panelist_kit_token_${productId}`);
-            sessionStorage.removeItem(`panelist_kit_manual_code_${productId}`);
-          } catch {
-            setCompletionWarning(
-              'Your answers are saved, but the box status could not be updated. Keep the insert and tell the study team your box code.',
-            );
-          }
-        }
-      } catch {
-        setCompletionWarning(
-          'Answers saved. If using a tasting box, keep the insert and contact the study team to confirm its status.',
-        );
-      }
-      discardDraft(`qs_draft_${user.id}_${productId}`);
-      void Promise.all([
-        queryClient.invalidateQueries({ queryKey: queryKeys.userResponses(user.id) }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.allResponses }),
-      ]);
+      setCompletionWarning(await finishTasting(user.id, productId, false));
       setSubmitted(true);
     } catch (err) {
-      setSubmitError(err instanceof Error ? err.message : 'Failed to save response. Please try again.');
+      setSubmitError(err instanceof Error ? err.message : 'Submission failed. Please check your connection and try again.');
     } finally {
       setIsSubmitting(false);
     }
@@ -270,7 +245,7 @@ export function QuestionnaireForm() {
       />
     );
   if (productLoading || serving.loading) {
-    return <PanelistTaskLoading message="Loading your tasting task…" />;
+    return <PanelistTaskLoading message="Loading your tasting…" />;
   }
 
   if (responseCheckLoading) {
@@ -386,7 +361,7 @@ export function QuestionnaireForm() {
               Select an underlined term for its definition. Press Escape to close it.
             </div>
             <Button onClick={() => setShowIntro(false)} className="w-full text-base sm:text-lg py-6">
-              Begin Evaluation →
+              Start rating →
             </Button>
           </CardContent>
         </Card>
@@ -399,7 +374,7 @@ export function QuestionnaireForm() {
       <PanelistTaskUnavailable
         message={
           productError ||
-          'This tasting task is not available. Return to your task list or contact the study team.'
+          'This tasting is unavailable. Return to your tasting inbox or contact the study team.'
         }
         onBack={() => (preview ? preview.exit() : navigate('/panelist'))}
       />
@@ -508,7 +483,7 @@ export function QuestionnaireForm() {
           ? 'Finish preview'
           : alreadyCompleted
             ? 'Submit New Run'
-            : 'Submit Questionnaire'
+            : 'Submit questionnaire'
       }
       onComplete={() =>
         user?.role === 'admin' ? (preview ? preview.exit() : navigate('/admin')) : void handleSubmit()

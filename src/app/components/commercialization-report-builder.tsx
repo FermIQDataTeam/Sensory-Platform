@@ -475,7 +475,7 @@ export function CommercializationReportBuilder({
                             decoding="async"
                             className="aspect-square w-full object-cover"
                           />
-                          <div className="truncate bg-white px-2 py-1.5 text-[11px] font-medium text-slate-600">
+                          <div className="truncate bg-white px-2 py-1.5 text-xs font-medium text-slate-600">
                             {meta ? getConceptImageMode(meta.mode).label : `Option ${index + 1}`}
                           </div>
                         </button>
@@ -497,7 +497,7 @@ export function CommercializationReportBuilder({
                       />
                       <div className="self-center">
                         <p className="text-xs font-semibold text-emerald-800">Approved for client use</p>
-                        <p className="mt-1 text-[11px] leading-4 text-slate-600">
+                        <p className="mt-1 text-xs leading-4 text-slate-600">
                           Anchored to the concept's governed product truth. The PDF adds the real logo and title.
                         </p>
                       </div>
@@ -522,7 +522,7 @@ export function CommercializationReportBuilder({
                             ? `${SYNTHETIC_CONCEPT_RESPONSE_COUNT} synthetic test responses`
                             : `${responses.length} live response${responses.length === 1 ? '' : 's'}`}
                         </p>
-                        <p className="mt-1 text-[11px] leading-4 text-slate-600">
+                        <p className="mt-1 text-xs leading-4 text-slate-600">
                           {useSyntheticResponses
                             ? 'Includes weighted image choices, scale ratings, rankings, selections, and comments. The saved report is blocked from approval.'
                             : 'Use live panel submissions, or switch to generated data to exercise the complete report flow.'}

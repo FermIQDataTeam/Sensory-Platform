@@ -177,7 +177,7 @@ export function QuestionsStep({
           const width = count === 0 ? 0 : Math.round((count / maxCatCount) * 100);
           return (
             <div key={cat} className="flex items-center gap-3">
-              <div className="w-24 text-[11px] font-semibold text-slate-500 capitalize text-right">{cat}</div>
+              <div className="w-24 text-xs font-semibold text-slate-500 capitalize text-right">{cat}</div>
               <div className="flex-1 h-2 bg-slate-200 rounded-full overflow-hidden">
                 {count > 0 && (
                   <div
@@ -186,7 +186,7 @@ export function QuestionsStep({
                   />
                 )}
               </div>
-              <div className="w-5 text-[11px] font-bold text-center">
+              <div className="w-5 text-xs font-bold text-center">
                 {count === 0
                   ? <span className="text-rose-400">✗</span>
                   : <span className="text-slate-700">{count}</span>
@@ -217,7 +217,7 @@ export function QuestionsStep({
               <div className="flex items-start gap-3">
                 <div className="mt-0.5 flex flex-col items-center gap-0.5 text-slate-300">
                   {editing && <GripVertical className="size-4 cursor-grab active:cursor-grabbing" aria-hidden />}
-                  <span className="text-[11px] font-bold text-slate-500">{i + 1}</span>
+                  <span className="text-xs font-bold text-slate-500">{i + 1}</span>
                   {editing && <button
                     type="button"
                     onClick={() => moveQuestion(i, i - 1)}
@@ -247,18 +247,18 @@ export function QuestionsStep({
                   />
                   <div className="flex items-center gap-2 mt-1.5 flex-wrap">
                     {q.imageIndex !== undefined && (
-                      <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-orange-100 text-orange-700">
+                      <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-orange-100 text-orange-700">
                         Visual {q.imageIndex + 1}
                       </span>
                     )}
-                    <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${CATEGORY_COLORS[q.category]}`}>
+                    <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${CATEGORY_COLORS[q.category]}`}>
                       {q.category}
                     </span>
-                    <span className="text-[11px] font-medium text-slate-500 bg-slate-50 px-2 py-0.5 rounded-full">
+                    <span className="text-xs font-medium text-slate-500 bg-slate-50 px-2 py-0.5 rounded-full">
                       {QUESTION_TYPE_LABELS[q.type]}
                     </span>
                     {q.required && (
-                      <span className="text-[11px] font-medium text-rose-600 bg-rose-50 px-2 py-0.5 rounded-full">Required</span>
+                      <span className="text-xs font-medium text-rose-600 bg-rose-50 px-2 py-0.5 rounded-full">Required</span>
                     )}
                   </div>
                 </div>

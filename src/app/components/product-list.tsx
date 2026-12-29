@@ -91,7 +91,7 @@ export function ProductListItem({
           {metric && (
             <span className="text-right">
               <span className="block text-sm font-bold tabular-nums text-slate-900">{metric}</span>
-              {metricLabel && <span className="block text-[11px] font-semibold uppercase text-slate-500">{metricLabel}</span>}
+              {metricLabel && <span className="block text-xs font-semibold uppercase text-slate-500">{metricLabel}</span>}
             </span>
           )}
           {trailing}
@@ -100,7 +100,7 @@ export function ProductListItem({
       {signal && (
         <span
           className={cn(
-            'mt-2 block truncate text-[11px] font-semibold',
+            'mt-2 block truncate text-xs font-semibold',
             signalTone === 'success' && 'text-emerald-700',
             signalTone === 'warning' && 'text-amber-700',
             signalTone === 'critical' && 'text-rose-700',

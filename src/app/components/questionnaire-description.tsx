@@ -142,7 +142,7 @@ export function QuestionnaireDescription() {
           className="min-h-11 sm:flex-1"
         >
           <ClipboardList className="size-4 mr-2" />
-          Start Questionnaire
+          Continue to sample
         </Button>
       </div>
     </div>

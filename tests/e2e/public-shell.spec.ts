@@ -1,5 +1,15 @@
 import { expect, test } from '@playwright/test';
 
+// Match only the local placeholder domain. Real workspace checks use live branding.
+test.beforeEach(async ({ page }) => {
+  await page.route('https://fixture.invalid/rest/v1/rpc/get_public_workspace_config', route => {
+    const tenant = route.request().postDataJSON()?.org_slug;
+    return route.fulfill({ json: [tenant === 'fermiq'
+      ? { workspace_name: 'FermIQ Food', logo_url: '/fermiq-food-logo.png', primary_color: '#0e3a5f' }
+      : { workspace_name: 'New Food Innovation', allow_self_signup: true }] });
+  });
+});
+
 test('sign-in shell is usable without application errors', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -7,6 +17,8 @@ test('sign-in shell is usable without application errors', async ({ page }) => {
   await page.goto('/');
 
   await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible();
+  await expect(page).toHaveTitle('Sign in | Sensory Platform');
+  await expect(page.locator('link[rel=icon]')).toHaveAttribute('href', '/new_foodinnovation_ltd_logo.jpg');
   await expect(page.getByLabel('Email address')).toBeVisible();
   await expect(page.getByLabel('Password')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Sign in' })).toBeEnabled();
