@@ -4,9 +4,8 @@ import { useInvitePanelist } from '../lib/hooks';
 import { parseInvites } from '../lib/tasting-workflow';
 import { Button } from './ui/button';
 
-export function BulkPanelistInvites() {
+export function BulkPanelistInvites({ open, setOpen }: { open: boolean; setOpen: (open: boolean) => void }) {
   const invite = useInvitePanelist();
-  const [open, setOpen] = useState(false);
   const [text, setText] = useState('');
   const [review, setReview] = useState(false);
   const [sending, setSending] = useState(false);

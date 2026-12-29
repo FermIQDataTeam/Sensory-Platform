@@ -104,6 +104,7 @@ export async function insertProduct(p: Omit<Product, 'id' | 'createdDate'>): Pro
 export async function updateProduct(
   id: string,
   updates: Partial<Omit<Product, 'id' | 'createdDate'>>,
+  draftOnly = false,
 ): Promise<Product> {
   const patch: ProductUpdate = {};
   if (updates.name !== undefined) patch.name = updates.name;
@@ -125,7 +126,7 @@ export async function updateProduct(
 
   const request = supabase.from('products').update(patch).eq('id', id);
   // A stale setup tab must not replace a serving order after launch.
-  if (updates.samples?.[0]?.design) request.eq('status', 'draft');
+  if (draftOnly || updates.samples?.[0]?.design) request.eq('status', 'draft');
   const { data, error } = await request.select().single();
   if (error) throw dbError(error);
   return toProduct(data);

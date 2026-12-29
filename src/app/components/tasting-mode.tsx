@@ -59,7 +59,11 @@ export function AnswerProgress({ questions }: { questions: TastingQuestion[] }) 
       <div className="text-sm text-slate-600">
         {answered} of {total} answered
       </div>
-      <div className="flex h-1.5 gap-1 overflow-hidden rounded-full bg-slate-200/60" aria-hidden>
+      <div
+        data-answer-progress=""
+        className="flex h-1.5 gap-1 overflow-hidden rounded-full bg-slate-200/60"
+        aria-hidden
+      >
         {total <= 12 ? (
           questions.map((q) => (
             <span
@@ -140,7 +144,9 @@ export function TastingMode({
     onChange({ ...next, cursor });
     requestAnimationFrame(() => {
       heading.current?.focus({ preventScroll: true });
-      window.scrollTo(0, 0);
+      const scroller = heading.current?.closest('[data-preview-scroll]');
+      if (scroller) scroller.scrollTo(0, 0);
+      else window.scrollTo(0, 0);
     });
   }
   function advance() {
@@ -249,14 +255,10 @@ export function TastingMode({
                 {error}
               </p>
             )}
-            {!preview && !hasAnswer && (
+            {!hasAnswer && (
               <p className="text-sm font-medium text-amber-900">Answer at least one question to continue.</p>
             )}
-            <Button
-              className="min-h-12 w-full"
-              disabled={pending || (!preview && !hasAnswer)}
-              onClick={onComplete}
-            >
+            <Button className="min-h-12 w-full" disabled={pending || !hasAnswer} onClick={onComplete}>
               {pending ? 'Saving your answers…' : action}
               <Check className="size-4" />
             </Button>
@@ -348,7 +350,7 @@ export function TastingMode({
                         aria-label={[String(i + 1), caption].filter(Boolean).join(' ')}
                         aria-pressed={q.value === i + 1}
                         onClick={() => score(i + 1)}
-                        className="flex min-h-[76px] flex-col items-center justify-center gap-1 rounded-xl border border-slate-200 p-1 text-sm font-medium leading-tight transition-colors hover:bg-slate-50 aria-pressed:border-slate-950 aria-pressed:bg-slate-950 aria-pressed:text-white"
+                        className="rating-option flex min-h-[76px] flex-col items-center justify-center gap-1 rounded-xl border border-slate-200 p-1 text-sm font-medium leading-tight transition-colors hover:bg-slate-50 aria-pressed:border-slate-950 aria-pressed:bg-slate-950 aria-pressed:text-white"
                       >
                         <strong className="text-xl leading-6">{i + 1}</strong>
                         {caption && (

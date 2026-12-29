@@ -1,3 +1,4 @@
+import { useTastingPreview } from '../lib/tasting-preview';
 import { useMemo, useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
@@ -66,19 +67,21 @@ interface MultiSampleDraft extends Scores {
 }
 
 export function MultiSampleQuestionnaire() {
-  const { productId } = useParams<{ productId: string }>();
+  const preview = useTastingPreview();
+  const { productId: routeId } = useParams<{ productId: string }>();
+  const productId = preview?.product.id ?? routeId;
   const navigate = useNavigate();
   const { user } = useAuth();
 
   const [storageError, setStorageError] = useState(false);
-  const [product, setProduct] = useState<Product | null>(null);
-  const [productLoading, setProductLoading] = useState(true);
+  const [product, setProduct] = useState<Product | null>(preview?.product ?? null);
+  const [productLoading, setProductLoading] = useState(!preview);
   const [productError, setProductError] = useState('');
-  const [completionCheckLoading, setCompletionCheckLoading] = useState(true);
+  const [completionCheckLoading, setCompletionCheckLoading] = useState(!preview);
   const [completionCheckError, setCompletionCheckError] = useState('');
 
   useEffect(() => {
-    if (!productId) return;
+    if (preview || !productId) return;
     fetchProduct(productId)
       .then(setProduct)
       .catch(() =>
@@ -87,7 +90,7 @@ export function MultiSampleQuestionnaire() {
         ),
       )
       .finally(() => setProductLoading(false));
-  }, [productId]);
+  }, [productId, preview]);
 
   // Multi-sample flow state
   const [currentStep, setCurrentStep] = useState<Step>('intro');
@@ -158,7 +161,7 @@ export function MultiSampleQuestionnaire() {
   const emotionAttributes = [...SURVEY_EMOTIONS.positive, ...SURVEY_EMOTIONS.negative];
 
   useEffect(() => {
-    if (!user?.id || !productId) return;
+    if (preview || !user?.id || !productId) return;
     const draftKey = `multi_qs_draft_${user.id}_${productId}`;
     fetchLatestUserResponse(user.id, productId)
       .then((existing) => {
@@ -204,7 +207,7 @@ export function MultiSampleQuestionnaire() {
         draftLoadComplete.current = true;
         setCompletionCheckLoading(false);
       });
-  }, [productId, user?.id]);
+  }, [productId, user?.id, preview]);
 
   const invalidDraft =
     (!!savedOrder && savedOrder.join('|') !== samples.map((s) => s.code).join('|')) ||
@@ -392,7 +395,7 @@ export function MultiSampleQuestionnaire() {
       <PanelistTaskUnavailable
         message={completionCheckError}
         onRetry={() => window.location.reload()}
-        onBack={() => navigate('/panelist')}
+        onBack={() => (preview ? preview.exit() : navigate('/panelist'))}
       />
     );
   }
@@ -404,7 +407,7 @@ export function MultiSampleQuestionnaire() {
           productError ||
           'This tasting task is not available. Return to your task list or contact the study team.'
         }
-        onBack={() => navigate('/panelist')}
+        onBack={() => (preview ? preview.exit() : navigate('/panelist'))}
       />
     );
   }
@@ -412,7 +415,7 @@ export function MultiSampleQuestionnaire() {
   const displayName = getBlindStudyDisplayName(product);
   const categoryLabel = getBlindStudyCategoryLabel(product);
 
-  if (product.status === 'completed') {
+  if (!preview && product.status === 'completed') {
     return (
       <div className="max-w-4xl mx-auto">
         <Card className="border border-slate-200 bg-white">
@@ -427,7 +430,7 @@ export function MultiSampleQuestionnaire() {
               No further responses are being accepted for <strong>{displayName}</strong>.
             </p>
             <Button variant="outline" onClick={() => navigate('/panelist')}>
-              Back to Dashboard
+              {preview ? 'Exit preview' : 'Back to tasting inbox'}
             </Button>
           </CardContent>
         </Card>
@@ -449,7 +452,9 @@ export function MultiSampleQuestionnaire() {
             <p className="text-slate-700 mb-4">
               You have already completed the triangle test for <strong>{displayName}</strong>.
             </p>
-            <Button onClick={() => navigate('/panelist')}>Return to Dashboard</Button>
+            <Button onClick={() => (preview ? preview.exit() : navigate('/panelist'))}>
+              Back to tasting inbox
+            </Button>
           </CardContent>
         </Card>
       </div>
@@ -462,7 +467,7 @@ export function MultiSampleQuestionnaire() {
       <div className="max-w-4xl mx-auto">
         <Card className="border border-slate-200 bg-white">
           <CardHeader className="border-b border-slate-200 bg-white">
-            <CardTitle className="text-2xl">Triangle Test</CardTitle>
+            <CardTitle className="text-2xl">Triangle test</CardTitle>
           </CardHeader>
           <CardContent className="pt-6 space-y-4">
             <div>
@@ -517,7 +522,7 @@ export function MultiSampleQuestionnaire() {
                   <strong>Category:</strong> {categoryLabel}
                 </p>
                 <p>
-                  <strong>Panelist ID:</strong> {user?.panelistId}
+                  <strong>Panelist ID:</strong> {preview?.panelistId ?? user?.panelistId}
                 </p>
                 <p>
                   <strong>Samples:</strong> {samples.length}
@@ -554,7 +559,9 @@ export function MultiSampleQuestionnaire() {
         onChange={setAnswers}
         storageError={storageError}
         preview={user?.role === 'admin'}
-        onExit={() => (user?.role === 'admin' ? navigate('/admin') : navigate('/panelist'))}
+        onExit={() =>
+          user?.role === 'admin' ? (preview ? preview.exit() : navigate('/admin')) : navigate('/panelist')
+        }
         action={currentSampleIndex < samples.length - 1 ? 'Next sample' : 'Compare samples'}
         onComplete={() => {
           handleContinueFromSample();
@@ -616,7 +623,7 @@ export function MultiSampleQuestionnaire() {
 
         <Card className="border border-slate-200">
           <CardHeader className="bg-white">
-            <CardTitle className="text-2xl">Triangle Test Choice</CardTitle>
+            <CardTitle className="text-2xl">Which sample is different?</CardTitle>
             <p className="text-slate-700 mt-2">
               You have just tasted three coded servings. Two are the same and one is different.
             </p>
@@ -762,7 +769,7 @@ export function MultiSampleQuestionnaire() {
         {/* Triangle test choice */}
         <Card className="border border-slate-200">
           <CardHeader className="bg-white">
-            <CardTitle>Triangle Test Choice</CardTitle>
+            <CardTitle>Which sample is different?</CardTitle>
           </CardHeader>
           <CardContent className="pt-4">
             <div className="space-y-3">
@@ -794,7 +801,11 @@ export function MultiSampleQuestionnaire() {
             </Alert>
           )}
           <Button
-            onClick={user?.role === 'admin' ? () => navigate('/admin') : handleFinalSubmit}
+            onClick={
+              user?.role === 'admin'
+                ? () => (preview ? preview.exit() : navigate('/admin'))
+                : handleFinalSubmit
+            }
             disabled={isSubmitting}
             className="w-full text-sm py-6 disabled:opacity-70 sm:text-lg"
           >
@@ -821,7 +832,7 @@ export function MultiSampleQuestionnaire() {
           </>
         }
         warning={completionWarning}
-        onBack={() => navigate('/panelist')}
+        onBack={() => (preview ? preview.exit() : navigate('/panelist'))}
       />
     );
   }

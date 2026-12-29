@@ -1,4 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { updateProduct } from '../lib/db/products';
+import { queryKeys } from '../lib/hooks';
 import {
   CircleCheck,
   CircleDashed,
@@ -84,6 +87,52 @@ export function SurveyConfigurationSheet({
   const target = { productId: product?.id ?? null };
   const declarationQuery = useSampleAllergenDeclaration(target, Boolean(product));
   const { data: declaration } = declarationQuery;
+  // Only questionnaire edits on a private draft may autosave. Do not persist
+  // roster selections, serving order, declarations or an active study here.
+  const queryClient = useQueryClient();
+  const draftKey = JSON.stringify([surveySections, customAttributes]);
+  const [lastSaved, setLastSaved] = useState<string | null>(null);
+  const [original] = useState(draftKey);
+  const {
+    mutate: saveQuestions,
+    isPending: writing,
+    isError: writeFailed,
+    variables: lastAttempt,
+  } = useMutation({
+    mutationFn: async ({
+      id,
+      sections,
+      attributes,
+      key,
+    }: {
+      id: string;
+      sections: SurveySection[];
+      attributes: string[];
+      key: string;
+    }) => {
+      await updateProduct(id, { surveySections: sections, customAttributes: attributes }, true);
+      return key;
+    },
+    onSuccess: (key) => {
+      setLastSaved(key);
+      void queryClient.invalidateQueries({ queryKey: queryKeys.products });
+    },
+  });
+  const dirty = product?.status === 'draft' && (lastSaved ?? original) !== draftKey;
+  const valid =
+    surveySections.length > 0 && (!surveySections.includes('cata') || customAttributes.length > 0);
+  const failed = writeFailed && lastAttempt?.key === draftKey && dirty;
+  const queued = !!dirty && valid && !failed;
+  const busy = writing || queued;
+  const id = product?.id;
+  useEffect(() => {
+    if (!id || !queued || writing || saving) return;
+    const timer = window.setTimeout(
+      () => saveQuestions({ id, sections: surveySections, attributes: customAttributes, key: draftKey }),
+      600,
+    );
+    return () => window.clearTimeout(timer);
+  }, [id, queued, writing, saving, saveQuestions, surveySections, customAttributes, draftKey]);
   const [confirming, setConfirming] = useState(false);
   const [editing, setEditing] = useState(false);
   const [checkError, setCheckError] = useState('');
@@ -167,17 +216,19 @@ export function SurveyConfigurationSheet({
     <Sheet
       open={Boolean(product)}
       onOpenChange={(open) => {
-        if (!saving && !confirming) onOpenChange(open);
+        if (saving || confirming || busy) return;
+        if (dirty && !window.confirm('Discard the unsaved questionnaire changes?')) return;
+        onOpenChange(open);
       }}
     >
       <SheetContent className="w-full gap-0 overflow-y-auto p-0 sm:max-w-4xl">
-        <SheetHeader className="border-b border-slate-200 px-6 py-5">
+        <SheetHeader className="border-b border-slate-100 px-4 py-3 sm:px-6">
           <div className="flex flex-wrap items-center gap-2 pr-8">
-            <SheetTitle className="text-lg text-slate-900">Configure {product?.name ?? 'survey'}</SheetTitle>
+            <SheetTitle className="text-lg text-slate-900">Configure {product?.name ?? 'study'}</SheetTitle>
             {product?.isMultiSample && (
               <Badge className="bg-purple-600">
                 <Layers className="mr-1 size-3" aria-hidden />
-                Multi-sample
+                Triangle test
               </Badge>
             )}
             {product?.blinded && (
@@ -200,8 +251,9 @@ export function SurveyConfigurationSheet({
             )}
           </div>
           <SheetDescription>
-            Configure, preview, and launch in a deliberate sequence. Draft changes are not visible to
-            panelists.
+            {product?.status === 'draft'
+              ? 'Questionnaire edits save automatically. Save assignments and serving order separately or confirm them at launch.'
+              : 'Preview changes before saving the study.'}
           </SheetDescription>
         </SheetHeader>
 
@@ -210,7 +262,7 @@ export function SurveyConfigurationSheet({
             disabled={confirming || saving}
             className="min-h-52 min-w-0 flex-1 space-y-6 overflow-y-auto px-4 py-5 sm:px-6"
           >
-            <section className="space-y-3 rounded-xl border border-slate-200 p-4">
+            <section className="space-y-3 rounded-xl bg-slate-50 p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="font-bold">Launch checklist</h3>
                 <span className="text-sm">
@@ -270,17 +322,14 @@ export function SurveyConfigurationSheet({
                 {product.isMultiSample && product.samples?.length ? (
                   <div className="grid gap-2 sm:grid-cols-2">
                     {product.samples.map((sample) => (
-                      <div
-                        key={sample.id}
-                        className="rounded-md border border-slate-200 bg-white px-3 py-2 text-sm"
-                      >
+                      <div key={sample.id} className="rounded-md px-3 py-2 text-sm hover:bg-white">
                         <span className="font-bold tracking-wider text-slate-900">{sample.code}</span>
                         <span className="ml-2 text-slate-700">{sample.label}</span>
                       </div>
                     ))}
                   </div>
                 ) : product.blindCode ? (
-                  <div className="inline-flex rounded-md border border-slate-200 bg-white px-3 py-2 text-sm">
+                  <div className="inline-flex rounded-md px-3 py-2 text-sm hover:bg-white">
                     <span className="text-slate-700">Panelist sample code:</span>
                     <span className="ml-2 font-bold tracking-wider text-slate-900">{product.blindCode}</span>
                   </div>
@@ -288,7 +337,7 @@ export function SurveyConfigurationSheet({
               </section>
             )}
 
-            <div className="border-b border-slate-200 pb-6">
+            <div className="pb-1">
               <SampleAllergenDeclarationEditor
                 onEditingChange={setEditing}
                 target={target}
@@ -296,10 +345,7 @@ export function SurveyConfigurationSheet({
               />
             </div>
 
-            <section
-              className="space-y-3 border-t border-slate-200 pt-5"
-              aria-labelledby="survey-sections-heading"
-            >
+            <section className="space-y-3 pt-2" aria-labelledby="survey-sections-heading">
               <div>
                 <h3 id="survey-sections-heading" className="text-sm font-semibold text-slate-900">
                   Questionnaire sections
@@ -325,13 +371,10 @@ export function SurveyConfigurationSheet({
             </section>
 
             {surveySections.includes('cata') && (
-              <section
-                className="space-y-4 border-t border-slate-200 pt-5"
-                aria-labelledby="survey-attributes-heading"
-              >
+              <section className="space-y-4 pt-2" aria-labelledby="survey-attributes-heading">
                 <div>
                   <h3 id="survey-attributes-heading" className="text-sm font-semibold text-slate-900">
-                    Survey attributes
+                    Questionnaire attributes
                   </h3>
                   <p className="mt-1 text-sm text-slate-700">
                     Select the sensory cues included in this questionnaire.
@@ -354,7 +397,7 @@ export function SurveyConfigurationSheet({
                       type="button"
                       variant="outline"
                       onClick={onAddAttribute}
-                      aria-label="Add survey attribute"
+                      aria-label="Add questionnaire attribute"
                     >
                       <Plus className="size-4" aria-hidden />
                     </Button>
@@ -373,11 +416,11 @@ export function SurveyConfigurationSheet({
                       </Button>
                     </div>
                   </div>
-                  <div className="grid max-h-80 gap-2 overflow-y-auto rounded-lg border border-slate-200 bg-slate-50 p-2 sm:grid-cols-2">
+                  <div className="grid max-h-80 gap-1 overflow-y-auto rounded-lg bg-slate-50 p-2 sm:grid-cols-2">
                     {standardAttributes.map((attribute) => (
                       <div
                         key={attribute}
-                        className="flex items-center gap-2 rounded-md border border-slate-200 bg-white px-3 py-2 text-sm"
+                        className="flex items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-white"
                       >
                         <Checkbox
                           id={`survey-attribute-${attribute}`}
@@ -418,10 +461,7 @@ export function SurveyConfigurationSheet({
               </section>
             )}
 
-            <section
-              className="space-y-3 border-t border-slate-200 pt-5"
-              aria-labelledby="panel-assignment-heading"
-            >
+            <section className="space-y-3 pt-2" aria-labelledby="panel-assignment-heading">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div>
                   <h3
@@ -432,7 +472,7 @@ export function SurveyConfigurationSheet({
                     Choose panelists
                   </h3>
                   <p className="mt-1 text-sm text-slate-700">
-                    Select who should receive this survey. Panelists with a profile or allergy conflict are
+                    Select who should receive this study. Panelists with a profile or allergy conflict are
                     removed automatically.
                   </p>
                 </div>
@@ -445,14 +485,16 @@ export function SurveyConfigurationSheet({
                   >
                     Select all eligible
                   </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => onSetPanelists([])}
-                    disabled={safeAssignedIds.length === 0 || saving}
-                  >
-                    Clear
-                  </Button>
+                  {safeAssignedIds.length > 0 && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => onSetPanelists([])}
+                      disabled={safeAssignedIds.length === 0 || saving}
+                    >
+                      Clear
+                    </Button>
+                  )}
                 </div>
               </div>
 
@@ -471,11 +513,11 @@ export function SurveyConfigurationSheet({
                   No panelists are currently eligible for this sample.
                 </p>
               ) : (
-                <div className="grid max-h-64 gap-2 overflow-y-auto rounded-lg border border-slate-200 bg-slate-50 p-2 sm:grid-cols-2">
+                <div className="grid max-h-64 gap-1 overflow-y-auto rounded-lg bg-slate-50 p-2 sm:grid-cols-2">
                   {eligiblePanelists.map((panelist) => (
                     <div
                       key={panelist.id}
-                      className="flex items-center gap-2 rounded-md border border-slate-200 bg-white px-3 py-2 text-sm hover:border-emerald-300"
+                      className="flex items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-white hover:border-emerald-300"
                     >
                       <Checkbox
                         id={`survey-panelist-${panelist.id}`}
@@ -562,7 +604,40 @@ export function SurveyConfigurationSheet({
           </fieldset>
         )}
 
-        <div className="border-t border-slate-200 bg-white px-4 py-3">
+        <div className="border-t border-slate-100 bg-white px-4 py-3">
+          {product?.status === 'draft' &&
+            !saving &&
+            (failed ? (
+              <div role="alert" className="text-sm text-rose-800">
+                Questionnaire not saved. Check the study status and connection.
+                <Button
+                  variant="ghost"
+                  onClick={() =>
+                    saveQuestions({
+                      id: product.id,
+                      sections: surveySections,
+                      attributes: customAttributes,
+                      key: draftKey,
+                    })
+                  }
+                >
+                  Retry
+                </Button>
+              </div>
+            ) : (
+              <p role="status" className="text-sm text-slate-600">
+                {busy ? (
+                  'Saving questionnaire…'
+                ) : dirty ? (
+                  'Finish the questionnaire to save.'
+                ) : lastSaved ? (
+                  <span className="save-confirmation inline-flex items-center gap-1 text-emerald-800">
+                    <CircleCheck className="size-4" />
+                    Questionnaire saved
+                  </span>
+                ) : null}
+              </p>
+            ))}
           {saved && !saving && !error && (
             <p role="status" className="mb-2 font-medium text-emerald-800">
               Study setup saved.
@@ -587,7 +662,10 @@ export function SurveyConfigurationSheet({
                 {safeAssignedIds.length === 1 ? 'panelist' : 'panelists'}?
               </p>
               <div className="flex flex-wrap gap-2">
-                <Button disabled={saving || eligibilityLoading} onClick={() => void checkEligibility(true)}>
+                <Button
+                  disabled={busy || failed || saving || eligibilityLoading}
+                  onClick={() => void checkEligibility(true)}
+                >
                   Confirm launch
                 </Button>
                 <Button variant="outline" disabled={saving || confirming} onClick={() => setConfirmation('')}>
@@ -600,11 +678,13 @@ export function SurveyConfigurationSheet({
             className={confirmLaunch && !launchBlockers.length ? 'hidden' : 'flex flex-col gap-2 sm:flex-row'}
           >
             <Button
-              variant="outline"
+              variant={product?.status === 'active' || launchBlockers.length ? 'default' : 'outline'}
               onClick={() => onSaveAttributes(safeAssignedIds)}
               disabled={
                 !product ||
                 editing ||
+                busy ||
+                failed ||
                 saving ||
                 eligibilityError ||
                 eligibilityLoading ||
@@ -614,7 +694,7 @@ export function SurveyConfigurationSheet({
               className="flex-1"
             >
               <Save className="mr-2 size-4" aria-hidden />
-              {saving ? 'Saving…' : product?.status === 'active' ? 'Save setup changes' : 'Save draft'}
+              {saving ? 'Saving…' : product?.status === 'active' ? 'Save setup changes' : 'Save setup'}
             </Button>
             <Button
               variant="outline"
@@ -631,13 +711,15 @@ export function SurveyConfigurationSheet({
               className="flex-1"
             >
               <Eye className="mr-2 size-4" aria-hidden />
-              Save &amp; preview
+              Preview as panelist
             </Button>
             {product?.status !== 'active' && (
               <Button
                 onClick={() => setConfirmation(selection)}
                 disabled={
                   !product ||
+                  busy ||
+                  failed ||
                   saving ||
                   eligibilityLoading ||
                   (confirmLaunch && !launchBlockers.length) ||

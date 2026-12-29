@@ -1,6 +1,6 @@
 import { PanelWorkspace } from './panel-workspace';
 import { conceptSurveysVisible, generationVisible } from '../lib/generation-ui';
-import { useMemo, useState } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
@@ -38,7 +38,7 @@ import type { ConceptTest } from '../lib/database';
 import {
   Plus, Settings, Trash2, Save, CheckCircle2, Layers,
   ClipboardList, Users, AlertCircle, Search, Activity, Archive, RotateCcw,
-  Upload, Database, Eye, ArrowRight, Lightbulb, Edit2, ShieldCheck, MoreHorizontal,
+  Upload, Database, Eye, ArrowRight, Lightbulb, QrCode, ShieldCheck, MoreHorizontal,
 } from 'lucide-react';
 import { Alert, AlertDescription } from './ui/alert';
 import { Progress } from './ui/progress';
@@ -76,6 +76,9 @@ const studyStatusStyles: Record<StudyLifecycleStatus, string> = {
   archived: 'bg-white text-amber-700 border-amber-300',
 };
 
+const PanelistPreview=lazy(()=>import('./study-tools').then(m=>({default:m.PanelistPreview})));
+const TastingCode=lazy(()=>import('./study-tools').then(m=>({default:m.TastingCode})));
+
 function getStudyTypeMeta(type: StudyType): {
   label: string;
   shortLabel: string;
@@ -91,8 +94,8 @@ function getStudyTypeMeta(type: StudyType): {
   // documented in DESIGN.md and must always be paired with an icon and label.
   if (type === 'multi_sample') {
     return {
-      label: 'Triangle Test',
-      shortLabel: 'Multi',
+      label: 'Triangle test',
+      shortLabel: 'Triangle test',
       description: 'Presents three coded samples and asks panelists to identify the odd sample.',
       className: 'border-purple-300 bg-purple-50 text-purple-800',
       iconClassName: 'bg-purple-600 text-white',
@@ -104,7 +107,7 @@ function getStudyTypeMeta(type: StudyType): {
   }
   if (type === 'concept_test') {
     return {
-      label: 'Concept Test',
+      label: 'Concept test',
       shortLabel: 'Concept',
       description: 'Tests positioning, imagery, pricing, claims, and purchase intent before product work.',
       className: 'border-teal-300 bg-teal-50 text-teal-800',
@@ -116,8 +119,8 @@ function getStudyTypeMeta(type: StudyType): {
     };
   }
   return {
-    label: 'Product Sensory Survey',
-    shortLabel: 'Product',
+    label: 'Single sample',
+    shortLabel: 'Single sample',
     description: 'Evaluates one product sample with administrator-selected questionnaire sections.',
     className: 'border-blue-300 bg-blue-50 text-blue-800',
     iconClassName: 'bg-blue-600 text-white',
@@ -148,6 +151,9 @@ export function AdminConfig({
     : mode === 'admin' && requestedTab === 'panelists'
       ? 'panelists'
       : 'products';
+  const [preview, setPreview]=useState<Product|null>(null);
+  const [codeId,setCodeId]=useState('');
+  const [progressId,setProgressId]=useState('');
   const [activeTab, setActiveTab] = useState<AdminTab>(initialTab);
   const {projectId: routeProjectId} = useParams();
   const polling = activeTab==='panelists' || isResponsesMode;
@@ -299,7 +305,7 @@ export function AdminConfig({
   });
   const draftSingles = scopedStudySummaries.flatMap(study => {
     const p = products.find(p => p.id === study.id);
-    return p && p.status === 'draft' && !p.isMultiSample && !p.isCalibration ? [p] : [];
+    return p && p.status === 'draft' && !p.isMultiSample && !p.isCalibration && !p.assignedPanelistIds?.length && !designOf(p) ? [p] : [];
   });
   const selectedSingles = setIds.flatMap(id => draftSingles.filter(p => p.id === id));
   const filteredStudies = scopedStudySummaries
@@ -550,20 +556,12 @@ export function AdminConfig({
     }
   };
 
-  const handlePreviewProduct = async (panelistIds: string[]) => {
-    if (!selectedProduct || !selectedProductRecord) return;
-    setMutationError('');
-    try {
-      await persistSelectedProductConfiguration(panelistIds);
-      const previewPath = selectedProductRecord.isMultiSample
-        ? `/multi-sample-info/${selectedProduct}`
-        : `/questionnaire-info/${selectedProduct}`;
-      setSelectedProduct(null);
-      navigate(previewPath);
-    } catch (err) {
-      setMutationError(err instanceof Error ? err.message : 'Failed to save the draft before preview.');
-    }
-  };
+  function handlePreviewProduct(ids:string[]){
+    if(!selectedProductRecord)return;
+    const plan=trianglePlan(selectedProductRecord,ids);
+    setPreview({...selectedProductRecord,assignedPanelistIds:ids,customAttributes,surveySections,
+      samples:plan && selectedProductRecord.status==='draft'?withTriangleDesign(selectedProductRecord,plan):selectedProductRecord.samples});
+  }
 
   const startImportedBatchConfiguration = async (batchId: string) => {
     const batch = importBatches.find(item => item.id === batchId);
@@ -664,15 +662,18 @@ export function AdminConfig({
     }
   };
 
-  const selectTab = (tab: AdminTab) => {
+  const selectTab = (tab: AdminTab, target='') => {
+    setProgressId(target);
     setActiveTab(tab);
     if (mode !== 'admin') return;
     const nextParams = new URLSearchParams(searchParams);
+    nextParams.delete('progress');
     if (tab === 'products') nextParams.delete('tab');
     else nextParams.set('tab', tab);
     setSearchParams(nextParams, { replace: true });
   };
 
+  const codeProduct=products.find(p=>p.id===codeId);
   // ── Render ────────────────────────────────────────────────────────────────────
 
   const tabs: { id: AdminTab; label: string; icon: React.ElementType }[] = mode === 'admin' ? [
@@ -693,7 +694,7 @@ export function AdminConfig({
           ? 'Track fielding progress, response targets, and blockers before insights are used for decision review.'
           : isPanelistsMode
             ? 'Invite panelists and track required research, safety, consent, and delivery-profile completion before study assignment.'
-          : 'Create, configure, launch, and review product sensory studies and triangle tests.'}
+          : 'Set up single samples and triangle tests, then track responses.'}
       />}
 
       {secondaryNavigation}
@@ -740,35 +741,9 @@ export function AdminConfig({
       {/* ── Studies tab ── */}
       {activeTab === 'products' && <>
 
-      {!isResponsesMode && <div className={generationVisible ? "grid gap-3 md:grid-cols-3" : "grid gap-3 md:grid-cols-2"}>
-        <button
-          type="button"
-          onClick={() => openCreateModal('single')}
-          className="rounded-lg border border-blue-200 bg-blue-50 p-4 text-left transition hover:border-blue-400 hover:bg-blue-100"
-        >
-          <div className="flex items-center gap-2 font-semibold text-blue-950"><ClipboardList className="size-4 text-blue-700" />Product Sensory Survey</div>
-          <p className="mt-1 text-xs leading-5 text-blue-800">One sample, one sensory profile: CATA, intensity, liking, and emotional response.</p>
-        </button>
-        <button
-          type="button"
-          onClick={() => openCreateModal('multi')}
-          className="rounded-lg border border-purple-200 bg-purple-50 p-4 text-left transition hover:border-purple-400 hover:bg-purple-100"
-        >
-          <div className="flex items-center gap-2 font-semibold text-purple-950"><Layers className="size-4 text-purple-700" />Triangle Test</div>
-          <p className="mt-1 text-xs leading-5 text-purple-800">Three coded samples with one odd-sample discrimination choice.</p>
-        </button>
-        {generationVisible && <Link
-          to="/concept-testing"
-          className="rounded-lg border border-teal-200 bg-teal-50 p-4 text-left transition hover:border-teal-400 hover:bg-teal-100"
-        >
-          <div className="flex items-center gap-2 font-semibold text-teal-950"><Lightbulb className="size-4 text-teal-700" />Concept Test</div>
-          <p className="mt-1 text-xs leading-5 text-teal-800">Market-facing idea validation: claims, imagery, pricing, and purchase intent.</p>
-        </Link>}
-      </div>}
-
       {!isResponsesMode && draftSingles.length > 1 && <details className="rounded-lg border border-slate-200 bg-white p-4 text-sm">
         <summary className="cursor-pointer font-semibold">Create a tasting set · Williams Latin square</summary>
-        <p className="my-3 text-slate-600">Select two or more draft surveys in the same project. Verify each allergen declaration first. Selection order defines the sample columns.</p>
+        <p className="my-3 text-slate-600">Select two or more unassigned draft studies in the same project. Verify each allergen declaration first. Selection order defines the sample columns.</p>
         <div className="max-h-56 overflow-auto">
           {draftSingles.map(p => <label key={p.id} className="flex items-center gap-2 py-2">
             <input type="checkbox" checked={setIds.includes(p.id)}
@@ -777,14 +752,14 @@ export function AdminConfig({
             {p.name} · {servingCode(p)}
           </label>)}
         </div>
-        <Button className="mt-3" disabled={selectedSingles.length < 2} onClick={() => setManualSet(selectedSingles)}>Configure {selectedSingles.length} surveys</Button>
+        {selectedSingles.length>1 && <Button variant="outline" className="mt-3" onClick={() => setManualSet(selectedSingles)}>Configure {selectedSingles.length} studies</Button>}
       </details>}
       {!isResponsesMode && batchesAwaitingSurveySetup.length > 0 && (
         <section className="rounded-lg border border-blue-200 bg-blue-50 p-4" aria-labelledby="imports-awaiting-surveys-heading">
           <div className="flex items-start gap-3">
             <ClipboardList className="mt-0.5 size-5 shrink-0 text-blue-700" />
             <div className="min-w-0 flex-1">
-              <h2 id="imports-awaiting-surveys-heading" className="text-sm font-bold text-blue-950">Imported samples awaiting survey setup</h2>
+              <h2 id="imports-awaiting-surveys-heading" className="text-sm font-bold text-blue-950">Imported samples awaiting study setup</h2>
               <p className="mt-1 text-sm text-blue-800">Choose sections and recipients before these questionnaires become visible to panelists.</p>
               <div className="mt-3 flex flex-wrap gap-2">
                 {batchesAwaitingSurveySetup.map(batch => (
@@ -816,75 +791,49 @@ export function AdminConfig({
         </div>
       )}
 
-      <div className="flex items-center gap-5 px-5 py-3 bg-white border border-slate-200 rounded-lg flex-wrap">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm max-sm:text-xs">
         <div className="flex items-center gap-2">
           <div className={`w-2 h-2 rounded-full ${activeStudyCount > 0 ? 'bg-emerald-500 animate-pulse' : 'bg-slate-300'}`} />
           <span className="text-sm font-bold text-slate-900">{activeStudyCount}</span>
           <span className="text-sm text-slate-500">active studies</span>
         </div>
-        <div className="w-px h-4 bg-slate-200" />
+        <div className="hidden h-4 w-px bg-slate-200 sm:block" />
         <div className="flex items-center gap-2">
           <Users className="size-3.5 text-slate-500" />
           <span className="text-sm font-bold text-slate-900">{activePanelists.length}</span>
           <span className="text-sm text-slate-500">active panelists</span>
         </div>
-        <div className="w-px h-4 bg-slate-200" />
+        <div className="hidden h-4 w-px bg-slate-200 sm:block" />
         <div className="flex items-center gap-2">
           <Activity className="size-3.5 text-slate-500" />
           <span className="text-sm font-bold text-slate-900">{totalStudyResponses}</span>
           <span className="text-sm text-slate-500">total responses</span>
         </div>
-        <div className="w-px h-4 bg-slate-200" />
+        <div className="hidden h-4 w-px bg-slate-200 sm:block" />
         <span className="text-sm text-slate-500">{closedStudyCount} closed · {blockerCount} launch blocker{blockerCount !== 1 ? 's' : ''}</span>
       </div>
 
-      <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
-        <div className="flex items-center justify-between gap-3 px-5 py-3 border-b border-slate-200 bg-slate-50/60 flex-wrap">
-          <div className="flex items-center gap-3 flex-wrap">
-            <div className="flex rounded-lg border border-slate-200 overflow-hidden text-xs bg-white">
-              {(['all', 'draft', 'active', 'closed', 'archived'] as const).map(s => (
-                <button
-                  key={s}
-                  onClick={() => setFilterStatus(s)}
-                  className={`px-3 py-1.5 font-semibold capitalize transition-colors border-r border-slate-200 last:border-r-0 ${
-                    filterStatus === s ? 'bg-slate-900 text-white' : 'text-slate-700 hover:bg-slate-50'
-                  }`}
-                >
-                  {s === 'all' ? `All (${studyCounts.all})` : `${s} (${studyCounts[s]})`}
-                </button>
-              ))}
+      <div className="min-w-0 overflow-hidden rounded-2xl bg-white">
+        <div className="grid min-w-0 grid-cols-2 gap-2 bg-slate-50/70 p-3 md:flex md:flex-wrap md:items-center">
+            <select className="min-h-11 min-w-0 rounded-lg bg-slate-100 px-2 text-sm font-medium" aria-label="Study status"
+              value={filterStatus} onChange={e=>setFilterStatus(e.target.value as StudyStatusFilter)}>
+              {(['all','draft','active','closed','archived'] as const).map(state=>
+                <option key={state} value={state}>{state==='all'?'All studies':state[0].toUpperCase()+state.slice(1)} ({studyCounts[state]})</option>
+              )}
+            </select>
+            <select className="min-h-11 min-w-0 rounded-lg bg-slate-100 px-2 text-sm font-medium" aria-label="Study type"
+              value={filterType} onChange={e=>setFilterType(e.target.value as StudyTypeFilter)}>
+              <option value="all">All types</option>
+              {(['product_sensory','multi_sample','concept_test'] as const).filter(t=>conceptSurveysVisible||t!=='concept_test').map(t=>
+                <option key={t} value={t}>{getStudyTypeMeta(t).label}</option>)}
+            </select>
+            <div className={'relative min-w-0 flex-1 '+(isResponsesMode?'col-span-2':'')}>
+              <Search className="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-slate-500" />
+              <Input aria-label="Search studies" placeholder="Search" value={searchQuery} onChange={e=>setSearchQuery(e.target.value)} className="h-11 w-full pl-8 text-sm" />
             </div>
-            <div className="flex rounded-lg border border-slate-200 overflow-hidden text-xs bg-white">
-              {(['all', 'product_sensory', 'multi_sample', 'concept_test'] as const).filter(type => conceptSurveysVisible || type !== 'concept_test').map(type => {
-                const label = type === 'all' ? 'All types' : getStudyTypeMeta(type).shortLabel;
-                return (
-                <button
-                  key={type}
-                  onClick={() => setFilterType(type)}
-                  className={`px-3 py-1.5 font-semibold transition-colors border-r border-slate-200 last:border-r-0 ${
-                    filterType === type
-                      ? type === 'product_sensory' ? 'bg-blue-700 text-white' : type === 'multi_sample' ? 'bg-purple-700 text-white' : type === 'concept_test' ? 'bg-teal-700 text-white' : 'bg-slate-900 text-white'
-                      : 'text-slate-700 hover:bg-slate-50'
-                  }`}
-                >
-                  {label}
-                </button>
-                );
-              })}
-            </div>
-            <div className="relative">
-              <Search className="size-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500" />
-              <Input
-                placeholder="Search studies…"
-                value={searchQuery}
-                onChange={e => setSearchQuery(e.target.value)}
-                className="pl-8 h-8 text-sm w-56"
-              />
-            </div>
-          </div>
-          {!isResponsesMode && <Button onClick={() => openCreateModal('single')} className="bg-slate-900 hover:bg-slate-800 h-8 text-sm">
-            <Plus className="size-3.5 mr-1.5" />New Study
-          </Button>}
+            {!isResponsesMode && <Button onClick={() => openCreateModal('single')} className="min-h-11 text-sm">
+              <Plus className="size-4"/>New study
+            </Button>}
         </div>
 
         <div className="p-4">
@@ -897,16 +846,11 @@ export function AdminConfig({
               <p className="mt-1 max-w-md text-xs text-slate-500">
                 {isResponsesMode
                   ? 'Create and launch a study before response collection can begin.'
-                  : 'Start with a product sensory study or a triangle test.'}
+                  : 'Start with a single-sample study or a triangle test.'}
               </p>
-              {!isResponsesMode && <div className="mt-4 flex gap-2">
-                <Button size="sm" onClick={() => openCreateModal('single')}><Plus className="size-3.5 mr-1" />Product sensory</Button>
-                <Button size="sm" variant="outline" onClick={() => openCreateModal('multi')}><Layers className="size-3.5 mr-1" />Triangle test</Button>
-                {generationVisible && <Button size="sm" variant="outline" asChild><Link to="/concept-testing"><Lightbulb className="size-3.5 mr-1" />Concept test</Link></Button>}
-              </div>}
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
+            <div className="divide-y divide-slate-200">
               {filteredStudies.map(study => {
                 const meta = getStudyTypeMeta(study.type);
                 const Icon = meta.icon;
@@ -915,10 +859,13 @@ export function AdminConfig({
                 const concept = study.type === 'concept_test'
                   ? conceptStudies.find(test => test.id === study.id)
                   : null;
-                const blockerPreview = study.blockers.slice(0, 3);
+                const canShare = product?.status==='active' && Boolean(product.assignedPanelistIds?.length);
+                const setup = product?.status==='draft'||(product?.status==='active' && !canShare);
+                const next = setup ? study.nextAction.label : 'View progress';
+                const isOpen = product?.status==='draft'||product?.status==='active';
                 return (
-                  <div key={`${study.type}-${study.id}`} className={`relative overflow-hidden rounded-lg border bg-white p-4 pl-5 transition ${meta.cardClassName}`}>
-                    <div className={`absolute bottom-0 left-0 top-0 w-1 ${meta.railClassName}`} />
+                  <div key={`${study.type}-${study.id}`} role="group" aria-label={study.name} className="min-w-0 py-5 first:pt-1 last:pb-1">
+
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <div className="mb-2 flex flex-wrap items-center gap-1.5">
@@ -926,8 +873,8 @@ export function AdminConfig({
                           <Badge variant="outline" className={`text-[11px] capitalize ${studyStatusStyles[study.status]}`}>{study.status}</Badge>
                           {product?.blinded && <Badge variant="outline" className="border-slate-400 bg-white text-[11px] text-slate-700">Blinded</Badge>}
                         </div>
-                        <h2 className="truncate text-base font-bold text-slate-900">{study.name}</h2>
-                        <p className="mt-1 text-xs text-slate-700">{meta.description}</p>
+                        <h2 className="text-lg font-bold text-slate-900 [overflow-wrap:anywhere]">{study.name}</h2>
+
                         <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-500">
                           <span>{study.linkedLabel}</span>
                           <span>{study.assignmentLabel}</span>
@@ -947,6 +894,9 @@ export function AdminConfig({
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
+                          {product && !setup && product.status!=='archived' && <DropdownMenuItem onSelect={()=>setSelectedProduct(product.id)}>Edit study</DropdownMenuItem>}
+                          {product?.status==='active' && <DropdownMenuItem disabled={updateProductMutation.isPending} onSelect={()=>handleCloseProduct(product.id)}>Close study</DropdownMenuItem>}
+                          {concept?.status==='active' && <DropdownMenuItem disabled={updateConceptStatusMutation.isPending} onSelect={()=>handleCloseConcept(concept.id)}>Close study</DropdownMenuItem>}
                           <DropdownMenuItem
                             variant="destructive"
                             onSelect={() => requestStudyDeletion({
@@ -962,67 +912,31 @@ export function AdminConfig({
                       </DropdownMenu>
                     </div>
 
-                    <div className="mt-3 rounded-lg border border-slate-200 bg-white p-3">
+                    {study.invitedCount > 0 && <div className="mt-3">
                       <div className="mb-2 flex items-center justify-between gap-3">
                         <span className="text-xs font-semibold text-slate-700">Panel completion</span>
                         <span className="text-xs font-semibold text-slate-500">{study.responseProgressLabel}</span>
                       </div>
-                      <Progress value={study.completionPercent} className="h-1.5 bg-slate-50" />
-                    </div>
+                      <Progress value={study.completionPercent} className="h-1.5 bg-slate-100" />
+                    </div>}
 
-                    {blockerPreview.length > 0 && (
-                      <div className="mt-3 flex flex-wrap gap-1.5">
-                        {blockerPreview.map(blocker => (
-                          <span key={blocker.id} className={`rounded-md px-2 py-0.5 text-[11px] font-semibold ${
-                            blocker.severity === 'blocker'
-                              ? 'bg-rose-50 text-rose-700 ring-1 ring-rose-200'
-                              : 'bg-amber-50 text-amber-700 ring-1 ring-amber-200'
-                          }`}>
-                            {blocker.label}
-                          </span>
-                        ))}
-                        {study.blockers.length > blockerPreview.length && (
-                          <span className="rounded-md bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-500">+{study.blockers.length - blockerPreview.length} more</span>
-                        )}
+                    {product && product.status!=='archived' && <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                      {isOpen && <div className="min-w-0 flex-1 basis-48">
+                        <span className="text-xs font-bold uppercase tracking-wider text-slate-600">Next action</span>
+                        <p className="text-sm font-medium text-slate-800">{setup ? study.nextAction.description :
+                          study.completedCount>=study.invitedCount?'Review responses before closing the study.':study.completedCount?'Check outstanding tastings.':'Share the tasting QR code with assigned panelists.'}</p>
+                      </div>}
+                      <div className="flex w-full flex-wrap items-center gap-x-2 gap-y-1 sm:w-auto">
+                        <Button variant="ghost" className="min-h-11 px-1 max-sm:basis-full max-sm:justify-start" onClick={()=>setPreview(product)}><Eye/>Preview as panelist</Button>
+                        {canShare && <Button variant="outline" className="min-h-11 px-2" onClick={()=>setCodeId(product.id)}><QrCode/>QR code</Button>}
+                        {isOpen && <Button className="min-h-11 px-2" variant="outline" onClick={()=>{
+                          if(setup){setMutationError('');setSelectedProduct(product.id);}
+                          else if(mode==='admin')selectTab('panelists',product.id);
+                          else navigate('/admin?tab=panelists&progress='+encodeURIComponent(product.id));
+                        }}>{next}<ArrowRight/></Button>}
                       </div>
-                    )}
-
-                    <div className="mt-4 flex flex-wrap items-center gap-2">
-                      <Button size="sm" variant="outline" asChild className="h-8 text-xs">
-                        <Link to={study.previewPath}><Eye className="mr-1 size-3.5" />Preview as panelist</Link>
-                      </Button>
-                      {isProductStudy && product.status === 'active' && (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          disabled={updateProductMutation.isPending}
-                          onClick={() => handleCloseProduct(product.id)}
-                          className="h-8 text-xs"
-                        >
-                          Close study
-                        </Button>
-                      )}
-                      {concept?.status === 'active' && (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          disabled={updateConceptStatusMutation.isPending}
-                          onClick={() => handleCloseConcept(concept.id)}
-                          className="h-8 text-xs"
-                        >
-                          Close study
-                        </Button>
-                      )}
-                      {isProductStudy ? (
-                        <Button size="sm" onClick={() => setSelectedProduct(product.id)} className="h-8 bg-slate-900 text-xs hover:bg-slate-800">
-                          <Edit2 className="mr-1 size-3.5" />Edit
-                        </Button>
-                      ) : generationVisible && (
-                        <Button size="sm" asChild className={`h-8 text-xs ${meta.actionClassName}`}>
-                          <Link to="/concept-testing"><Edit2 className="mr-1 size-3.5" />Edit</Link>
-                        </Button>
-                      )}
-                    </div>
+                    </div>}
+                    {concept && generationVisible && <Button asChild variant="outline"><Link to={study.nextAction.href??'/concept-testing'}>{study.nextAction.label}</Link></Button>}
                   </div>
                 );
               })}
@@ -1095,8 +1009,12 @@ export function AdminConfig({
 
       {manualSet && <ImportedSurveyBatchConfiguration manual products={manualSet} batchName="Tasting set" initialPanelistIds={additions}
         onClose={() => {setManualSet(null);setAdditions([]);}} onAssigned={() => {setSetIds([]);setManualSet(null);setAdditions([]);setShowSuccess(true);}} />}
+      <Suspense fallback={<p role="status">Opening tasting…</p>}>
+        {preview && <PanelistPreview product={preview} products={products} panelists={panelists} close={()=>setPreview(null)}/>}
+        {codeProduct && <TastingCode product={codeProduct} close={()=>setCodeId('')}/>}
+      </Suspense>
       <SurveyConfigurationSheet
-        key={selectedProduct??'none'}
+        key={selectedProductRecord?.id??'none'}
         saved={showSuccess}
         error={mutationError}
         product={selectedProductRecord}
@@ -1146,7 +1064,7 @@ export function AdminConfig({
       />
 
       {/* ── Panelists tab ── */}
-      {activeTab === 'panelists' && <PanelWorkspace
+      {activeTab === 'panelists' && <PanelWorkspace initialStudy={progressId || searchParams.get('progress') || ''}
         key={routeProjectId??'admin'}
         products={products.filter(p=>p.status!=='archived' && (!routeProjectId || p.projectId===routeProjectId))}
         panelists={panelists} responses={allResponses}
@@ -1284,7 +1202,7 @@ export function AdminConfig({
           <DialogHeader className="border-b border-slate-200 px-6 py-5">
             <div className="flex items-center justify-between gap-4 pr-8">
               <DialogTitle className="flex items-center gap-2">
-                {createStep === 'form' && <><Plus className="size-5 text-slate-700" />New Study</>}
+                {createStep === 'form' && <><Plus className="size-5 text-slate-700" />New study</>}
                 {createStep === 'review' && <><CheckCircle2 className="size-5 text-slate-700" />Step 1: Review Details</>}
                 {createStep === 'configure' && <><Settings className="size-5 text-slate-700" />Step 2: Configure Questionnaire</>}
               </DialogTitle>
@@ -1308,8 +1226,8 @@ export function AdminConfig({
                       </div>
                       <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
                         {([
-                          { type: 'single' as const, icon: ClipboardList, label: 'Single Sample', desc: 'Full evaluation: CATA, intensity, hedonic, and emotional response' },
-                          { type: 'multi' as const, icon: Layers, label: 'Triangle Test', desc: 'Select two samples; panelists receive three coded servings and identify the odd one out' },
+                          { type: 'single' as const, icon: ClipboardList, label: 'Single sample', desc: 'Full evaluation: CATA, intensity, hedonic, and emotional response' },
+                          { type: 'multi' as const, icon: Layers, label: 'Triangle test', desc: 'Select two samples; panelists receive three coded servings and identify the odd one out' },
                         ]).map(({ type, icon: Icon, label, desc }) => (
                           <button
                             key={type}
@@ -1346,7 +1264,7 @@ export function AdminConfig({
                       <div className="space-y-4">
                         <div className="space-y-2">
                           <Label htmlFor="productName">Study Name</Label>
-                          <Input id="productName" placeholder={productType === 'single' ? 'e.g., Coconut Cheddar v3.0' : 'e.g., Coconut Cheddar Triangle Test'} value={newProductName} onChange={e => setNewProductName(e.target.value)} className="bg-white" />
+                          <Input id="productName" placeholder={productType === 'single' ? 'e.g., Coconut Cheddar v3.0' : 'e.g., Coconut Cheddar Triangle test'} value={newProductName} onChange={e => setNewProductName(e.target.value)} className="bg-white" />
                         </div>
                         <div className="space-y-2">
                           <Label htmlFor="productCategory">Category</Label>
@@ -1374,7 +1292,7 @@ export function AdminConfig({
                     <section className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-5">
                       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <div>
-                          <Label className="text-sm font-bold text-slate-900">Triangle Test Samples</Label>
+                          <Label className="text-sm font-bold text-slate-900">Triangle test samples</Label>
                           <p className="mt-1 text-xs leading-5 text-slate-700">
                             Select exactly two underlying samples. The third coded serving is generated as a duplicate.
                           </p>
@@ -1475,7 +1393,7 @@ export function AdminConfig({
                       <div className="text-sm text-slate-700 mb-1">Study Name</div>
                       <div className="font-bold text-slate-900 text-lg flex items-center gap-2 flex-wrap">
                         {pendingProduct.name}
-                        {pendingProduct.isMultiSample && <Badge variant="outline" className="border-slate-200 text-slate-700"><Layers className="size-3 mr-1" />Triangle Test</Badge>}
+                        {pendingProduct.isMultiSample && <Badge variant="outline" className="border-slate-200 text-slate-700"><Layers className="size-3 mr-1" />Triangle test</Badge>}
                         {pendingProduct.blinded && <Badge variant="outline" className="border-slate-200 text-slate-700">Blinded</Badge>}
                       </div>
                     </div>
@@ -1529,7 +1447,7 @@ export function AdminConfig({
                     <div className="text-sm font-semibold text-slate-700 mb-1">Configuring:</div>
                     <div className="font-bold text-slate-900 text-lg flex items-center gap-2 flex-wrap">
                       {pendingProduct.name}
-                      {pendingProduct.isMultiSample && <Badge variant="outline" className="border-slate-200 text-slate-700"><Layers className="size-3 mr-1" />Triangle Test</Badge>}
+                      {pendingProduct.isMultiSample && <Badge variant="outline" className="border-slate-200 text-slate-700"><Layers className="size-3 mr-1" />Triangle test</Badge>}
                     </div>
                     {pendingProduct.isMultiSample && (
                       <div className="text-xs text-slate-500 mt-1">All {pendingProduct.samples?.length} coded servings use the same questionnaire attributes</div>

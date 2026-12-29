@@ -74,7 +74,7 @@ export function PanelistDirectory({ panelists, progress, selected, onSelect }: {
     ].some(value => value?.toLowerCase().includes(normalizedQuery));
   }), [filter, normalizedQuery, panelists]);
 
-  const selectable = rows.filter(row=>row.status==='active').map(p=>p.id);
+  const selectable = rows.map(p=>p.id);
   const allSelected = selectable.length>0 && selectable.every(id=>selected.includes(id));
 
   const changeStatus = async () => {
@@ -86,18 +86,19 @@ export function PanelistDirectory({ panelists, progress, selected, onSelect }: {
     setStatusTarget(null);
   };
 
+  const selectedRows=rows.filter(row=>selected.includes(row.id));
   const exportDirectory = () => {
     const date = new Date().toISOString().slice(0, 10);
     const scope = filter === 'all' ? 'all' : filter.replace('_', '-');
     downloadPanelistDirectoryCsv(
-      buildPanelistDirectoryCsv(rows),
+      buildPanelistDirectoryCsv(selectedRows),
       `panelist-directory-${scope}-${date}.csv`,
     );
   };
 
   return (
     <>
-      <Card>
+      <Card className="border-0 shadow-none">
         <CardHeader className="gap-4 pb-4">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
             <div>
@@ -107,35 +108,35 @@ export function PanelistDirectory({ panelists, progress, selected, onSelect }: {
             <label className="flex min-h-11 shrink-0 items-center gap-2 text-sm font-medium">
               <input type="checkbox" className="size-4" checked={allSelected} disabled={!selectable.length}
                 onChange={()=>onSelect(allSelected?selected.filter(id=>!selectable.includes(id)):[...new Set([...selected,...selectable])])}/>
-              Select active ({selectable.length})
+              Select visible ({selectable.length})
             </label>
           </div>
 
           <div className="flex flex-col gap-2 sm:flex-row">
             <div className="relative min-w-0 flex-1">
               <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-500" aria-hidden />
-              <Input value={query} onChange={event => setQuery(event.target.value)} className="pl-9" placeholder="Search panelists" aria-label="Search panelists" />
+              <Input value={query} onChange={event => {onSelect([]);setQuery(event.target.value)}} className="pl-9" placeholder="Search panelists" aria-label="Search panelists" />
             </div>
-            <Select value={filter} onValueChange={value => setFilter(value as DirectoryFilter)}>
+            <Select value={filter} onValueChange={value => {onSelect([]);setFilter(value as DirectoryFilter)}}>
               <SelectTrigger className="w-full sm:w-52" aria-label="Filter panelists by readiness"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All panelists</SelectItem>
-                <SelectItem value="ready">Ready for matching</SelectItem>
-                <SelectItem value="action_required">Needs action</SelectItem>
+                <SelectItem value="ready">Ready to match</SelectItem>
+                <SelectItem value="action_required">Needs attention</SelectItem>
                 <SelectItem value="inactive">Inactive or archived</SelectItem>
               </SelectContent>
             </Select>
-            <Button
+            {selectedRows.length>0 && <Button
               type="button"
               variant="outline"
               onClick={exportDirectory}
-              disabled={rows.length === 0}
-              aria-label={`Export ${rows.length} visible panelist${rows.length === 1 ? '' : 's'} as CSV`}
+              disabled={selectedRows.length === 0}
+              aria-label={`Export ${selectedRows.length} selected panelist${selectedRows.length === 1 ? '' : 's'} as CSV`}
               className="shrink-0"
             >
               <Download className="size-4" aria-hidden />
-              Export CSV ({rows.length})
-            </Button>
+              Export CSV ({selectedRows.length})
+            </Button>}
           </div>
         </CardHeader>
 
@@ -150,7 +151,7 @@ export function PanelistDirectory({ panelists, progress, selected, onSelect }: {
               <Button type="button" variant="ghost" size="sm" className="mt-2" onClick={() => { setQuery(''); setFilter('all'); }}>Clear filters</Button>
             </div>
           ) : (
-            <div className="divide-y divide-slate-200 border-y border-slate-200">
+            <div className="divide-y divide-slate-100">
               {rows.map(panelist => {
                 const readiness = panelistReadiness(panelist);
                 const assignment = progress.get(panelist.id);
@@ -158,7 +159,6 @@ export function PanelistDirectory({ panelists, progress, selected, onSelect }: {
                   <article key={panelist.id} className="flex items-start gap-3 py-3">
                     <label className="grid min-h-11 w-6 shrink-0 place-items-center">
                       <input type="checkbox" aria-label={'Select '+panelist.name} className="size-4" checked={selected.includes(panelist.id)}
-                        disabled={panelist.status!=='active'}
                         onChange={e=>onSelect(e.target.checked?[...selected,panelist.id]:selected.filter(id=>id!==panelist.id))}/>
                     </label>
                     <details className="min-w-0 flex-1">

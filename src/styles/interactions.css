@@ -1,0 +1,69 @@
+/* Animate individual transform properties so popovers, sliders and dialogs
+   keep their own positioning. Never add a delay to a click or a submission. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  :root {
+    --control-settle: cubic-bezier(.2,.9,.32,1.32);
+    --control-ease: cubic-bezier(.22,.68,.28,1);
+  }
+
+  :is(button, a[href], summary, [role="button"], [role="menuitem"], [role="option"],
+      [role="tab"], [role="radio"], [role="checkbox"], [role="switch"],
+      input, select, textarea, label[for], label:has(input), [data-slot="slider-thumb"])
+      :where(svg) {
+    transition: color 150ms ease, translate 210ms var(--control-settle);
+  }
+
+  :is(button, a[href], summary, [role="button"], [role="menuitem"], [role="option"],
+      [role="tab"], [role="radio"], [role="checkbox"], [role="switch"],
+      input, select, textarea, label[for], label:has(input), [data-slot="slider-thumb"]) {
+    transition: scale 190ms var(--control-settle), color 140ms ease,
+      background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease,
+      opacity 150ms ease, text-decoration-color 150ms ease, transform 160ms var(--control-ease);
+  }
+
+  :is(button, a[href], summary, [role="button"], [role="tab"], [role="menuitem"],
+      [role="option"], select, input[type="button"], input[type="submit"], label[for], label:has(input)):active:not(:disabled, [aria-disabled="true"], [data-disabled], :has(:disabled)) {
+    scale: .979;
+    transition-duration: 70ms;
+    transition-timing-function: ease-out;
+  }
+  :is(input[type="radio"],input[type="checkbox"], [role="checkbox"], [role="radio"], [data-slot="slider-thumb"]):active:not(:disabled,[data-disabled]) {
+    scale: .88;
+    transition-duration: 90ms;
+  }
+  :is(input,textarea):not([type="checkbox"],[type="radio"],[type="range"]):focus-visible {
+    transition-duration: 130ms;
+  }
+
+  /* Translate is set by the headless switch's checked state. */
+  [data-slot="switch-thumb"] {
+    transition: translate 310ms cubic-bezier(.28,1.65,.42,1),
+      transform 310ms cubic-bezier(.28,1.65,.42,1), scale 170ms var(--control-settle);
+  }
+  [data-slot="switch"]:enabled:active [data-slot="switch-thumb"] { scale: 1.12 .9; }
+  [data-slot="checkbox-indicator"], [data-slot="radio-group-indicator"],
+  .rating-option[aria-pressed="true"] strong {
+    animation: control-confirm 230ms var(--control-ease);
+  }
+  .selection-bar, .save-confirmation {
+    animation: action-appear 190ms var(--control-ease);
+  }
+  [data-slot="progress-indicator"], [data-answer-progress] > span {
+    transition: transform 300ms var(--control-ease), width 250ms var(--control-ease), background-color 220ms ease;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    :is(button:enabled, a[href], [role="button"], summary):not([aria-disabled="true"], [data-disabled]):hover > :is(.lucide-arrow-right, .lucide-chevron-right) { translate: 2px 0; }
+    :is(button:enabled, a[href]):hover > :is(.lucide-arrow-left, .lucide-chevron-left) { translate: -2px 0; }
+    .rating-option:enabled:hover:not(:active) { scale: 1.02; }
+  }
+
+  @keyframes control-confirm {
+    0% { scale: .83; }
+    58% { scale: 1.1; }
+    100% { scale: 1; }
+  }
+  @keyframes action-appear {
+    from { opacity: .4; translate: 0 4px; }
+    to { opacity: 1; translate: 0 0; }
+  }
+}

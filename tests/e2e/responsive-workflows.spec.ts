@@ -32,6 +32,7 @@ async function openAs(
   const triangle = {
     ...sample,
     id: triangleId,
+    name: 'Triangle study',
     is_multi_sample: true,
     blind_code: '314',
     samples: ['208', '916', '740'].map((code, i) => ({
@@ -57,6 +58,9 @@ async function openAs(
   await page.route('**/rest/v1/**', (route) => {
     const url = new URL(route.request().url());
     const fixtures: Record<string, unknown> = {
+      food_types: [
+        { id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', label: 'Cheese', slug: 'cheese', status: 'active' },
+      ],
       get_public_workspace_config: [{ workspace_name: 'New Food Innovation', allow_self_signup: true }],
       profiles: url.searchParams.has('id')
         ? {
@@ -264,7 +268,10 @@ test('admin reviews a filtered roster, assignment eligibility, invitations and p
   await page.getByRole('button', { name: /Outstanding/ }).click();
   await page.locator('summary').filter({ hasText: 'Test User' }).click();
   await expect(page.getByRole('button', { name: 'Safety declaration' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Export .* as CSV/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Assign samples' })).toHaveCount(0);
   await page.getByRole('checkbox', { name: 'Select Test User' }).check();
+  await expect(page.getByRole('button', { name: 'Export 1 selected panelist as CSV' })).toBeVisible();
   await page.getByRole('button', { name: 'Assign samples' }).click();
   await page.getByRole('checkbox', { name: 'Draft sauce' }).check();
   await page.getByRole('button', { name: 'Review eligibility' }).click();
@@ -378,4 +385,118 @@ test('launch stops when eligibility changes during confirmation', async ({ page 
   await expect(sheet.getByText(/declaration or eligibility changed/)).toBeVisible();
   await expect(sheet.getByRole('button', { name: 'Launch study' })).toBeDisabled();
   expect(calls).toEqual([]);
+});
+
+test('study tools show assigned QR links and a read-only preview', async ({ page }) => {
+  const writes: string[] = [];
+  page.on('request', (r) => {
+    if (
+      r.url().includes('/functions/v1/') ||
+      (r.url().includes('/rest/v1/') &&
+        !r.url().includes('/rpc/') &&
+        ['PATCH', 'POST', 'DELETE'].includes(r.method()))
+    )
+      writes.push(r.url());
+  });
+  await openAs(page, 'admin', '/admin');
+  await expect(page.getByText('Next action', { exact: true })).toHaveCount(3);
+  const study = page.getByRole('group', { name: 'Test product', exact: true });
+  await fits(page, 320);
+  await expect(page.getByRole('button', { name: 'QR code', exact: true })).toHaveCount(2);
+  await study.getByRole('button', { name: 'QR code' }).click();
+  const dialog = page.getByRole('dialog');
+  const link = await dialog.getByLabel('Tasting link').inputValue();
+  expect(link).toBe(new URL('/questionnaire-info/' + sampleId, page.url()).href);
+  const file = page.waitForEvent('download');
+  await dialog.getByRole('button', { name: 'Download QR' }).click();
+  expect((await file).suggestedFilename()).toBe('tasting-' + sampleId + '.svg');
+  await page.keyboard.press('Escape');
+  await study.getByRole('button', { name: 'Preview as panelist' }).click();
+  await dialog.getByRole('button', { name: 'Start Questionnaire' }).click();
+  await dialog.getByRole('button', { name: 'Begin Evaluation' }).click();
+  const rating = dialog.getByRole('button', { name: '7 Like moderately' });
+  await rating.click();
+  await expect(rating).toHaveAttribute('aria-pressed', 'true');
+  await dialog.getByRole('button', { name: 'Review all' }).click();
+  await dialog.getByRole('button', { name: 'Finish preview' }).click();
+  await expect(dialog).toHaveCount(0);
+  const triangle = page.getByRole('group', { name: 'Triangle study', exact: true });
+  await triangle.getByRole('button', { name: 'QR code' }).click();
+  expect(await dialog.getByLabel('Tasting link').inputValue()).toBe(
+    new URL('/multi-sample-info/' + triangleId, page.url()).href,
+  );
+  await page.keyboard.press('Escape');
+  await triangle.getByRole('button', { name: 'Preview as panelist' }).click();
+  await dialog.getByRole('button', { name: 'Begin Triangle Test' }).click();
+  await dialog.getByRole('button', { name: 'Begin Evaluation' }).click();
+  await expect(dialog.getByRole('button', { name: '9 Like extremely' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  expect(writes).toEqual([]);
+  await study.getByRole('button', { name: 'View progress' }).click();
+  await expect(page.getByLabel('Study for assignment progress')).toHaveValue(sampleId);
+});
+
+test('draft questionnaire autosaves without changing assignments or launching', async ({ page }) => {
+  const patches: { search: string; payload: unknown }[] = [];
+  await openAs(page, 'admin', '/admin?tab=panelists');
+  await page.route('**/rest/v1/products*', (route) => {
+    const req = route.request();
+    if (req.method() !== 'PATCH') return route.fallback();
+    patches.push({ search: req.url(), payload: req.postDataJSON() });
+    return route.fulfill({
+      json: {
+        id: '88888888-8888-4888-8888-888888888888',
+        name: 'Draft sauce',
+        status: 'draft',
+        category: 'Cheese',
+        ...req.postDataJSON(),
+      },
+    });
+  });
+  await page.getByRole('button', { name: 'Launch checklist' }).click();
+  await page.getByRole('button', { name: 'Check readiness' }).click();
+  const sheet = page.getByRole('dialog');
+  await sheet.getByRole('checkbox', { name: 'Additional comments' }).click();
+  await expect(sheet.getByText('Questionnaire saved', { exact: true })).toBeVisible();
+  expect(patches).toHaveLength(1);
+  expect(new URL(patches[0].search).searchParams.get('status')).toEqual('eq.draft');
+  expect(patches[0].payload).toEqual({
+    custom_attributes: expect.any(Array),
+    survey_sections: ['hedonic', 'comments'],
+  });
+  await sheet.getByRole('button', { name: 'Preview as panelist' }).click();
+  const modal = page.getByRole('dialog', { name: 'Panelist preview' });
+  await expect(modal.getByText('Additional comments')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog', { name: /Configure Draft sauce/ })).toBeVisible();
+  expect(patches).toHaveLength(1);
+});
+
+test('unassigned QR destination stays blocked and respects reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openAs(page, 'panelist', '/questionnaire-info/' + sampleId, { assigned_panelist_ids: [] });
+  await expect(page.getByText('This task is no longer assigned or active.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Start Questionnaire' })).toHaveCount(0);
+  const back = page.getByRole('main').getByRole('button').last();
+  expect(
+    await back.evaluate((el) =>
+      getComputedStyle(el)
+        .transitionDuration.split(',')
+        .every((t) => parseFloat(t) < 0.001),
+    ),
+  ).toBe(true);
+});
+
+test('switch motion responds to system preferences', async ({ page }) => {
+  await openAs(page, 'admin', '/settings?tab=access');
+  const toggle = page.getByRole('switch', { name: 'Require panelist consent' });
+  const thumb = toggle.locator('[data-slot="switch-thumb"]');
+  await expect(thumb).toBeVisible();
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await expect(thumb).toHaveCSS('transition-timing-function', /1\.65/);
+  const before = await toggle.getAttribute('aria-checked');
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-checked', before === 'true' ? 'false' : 'true');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(thumb).not.toHaveCSS('transition-timing-function', /1\.65/);
 });

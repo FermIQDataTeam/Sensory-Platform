@@ -113,7 +113,7 @@ export function MainLayout() {
   };
 
   const getPanelistNavItems = () => [
-    { path: "/panelist", label: "My Questionnaires", icon: ClipboardList },
+    { path: "/panelist", label: "Tasting inbox", icon: ClipboardList },
   ];
 
   const selectedNavBatchId = parseBatchSelection(subCategory);
