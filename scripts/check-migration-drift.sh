@@ -68,6 +68,10 @@ elif [ -n "${CHECK_MIGRATION_DRIFT_API_FIXTURE:-}" ] || {
     | sort -u > "$tmp_dir/local.txt"
 
   remote_only="$(comm -23 "$tmp_dir/remote.txt" "$tmp_dir/local.txt")"
+  if [ -z "${CHECK_MIGRATION_DRIFT_API_FIXTURE:-}" ]; then
+    echo "Pending local migrations (versions only):"
+    comm -13 "$tmp_dir/remote.txt" "$tmp_dir/local.txt"
+  fi
 else
   remote_only="$(
     supabase migration list --linked \
