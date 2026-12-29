@@ -75,7 +75,7 @@ export function ImportedSurveyBatchConfiguration({
   const assignAll = async () => {
     if (sending.current) return;
     if (!sectionsReady) {
-      setError('Choose at least one section and ensure each CATA survey has attributes.');
+      setError('Choose at least one section and ensure each CATA study has attributes.');
       return;
     }
     if (!allVerified) {
@@ -108,8 +108,8 @@ export function ImportedSurveyBatchConfiguration({
       void notifyPanelistsOfSurveys(safeSelectedIds, products.map(product => product.blinded ? 'Sample ' + product.blindCode : product.name));
       onAssigned();
     } catch (caught) {
-      const detail = caught instanceof Error ? caught.message : 'Unable to send the surveys.';
-      setError(sentIds.current.size > 0 ? `${sentIds.current.size} of ${products.length} surveys are already active. ${detail} Retry to finish the remaining surveys.` : detail);
+      const detail = caught instanceof Error ? caught.message : 'Unable to send the studies.';
+      setError(sentIds.current.size > 0 ? `${sentIds.current.size} of ${products.length} studies are already active. ${detail} Retry to finish the remaining studies.` : detail);
     } finally {
       sending.current = false;
       setIsSending(false);
@@ -120,7 +120,7 @@ export function ImportedSurveyBatchConfiguration({
     <Dialog open onOpenChange={open => !open && !isSending && onClose()}>
       <DialogContent className="h-[min(94vh,960px)] w-[calc(100vw-2rem)] max-w-6xl grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden p-0 sm:max-w-6xl">
         <DialogHeader className="border-b border-slate-200 px-6 py-5">
-          <DialogTitle>{manual ? 'Configure a tasting set' : 'Configure all imported surveys'}</DialogTitle>
+          <DialogTitle>{manual ? 'Configure a tasting set' : 'Configure all imported studies'}</DialogTitle>
           <DialogDescription className="text-slate-600">
             {batchName} · {products.length} survey{products.length === 1 ? '' : 's'}. Step {step + 1} of {steps.length}: {steps[step]}.
           </DialogDescription>
@@ -131,14 +131,14 @@ export function ImportedSurveyBatchConfiguration({
 
         <div className="min-h-0 space-y-7 overflow-y-auto px-6 py-5">
           {step === 0 && <section aria-labelledby="batch-sections-heading" className="space-y-4">
-            <h2 id="batch-sections-heading" className="font-semibold text-slate-950">Choose survey sections</h2>
-            <p className="text-sm text-slate-600">These sections apply to all {products.length} surveys. Intensity ratings require flavor and aroma selections (CATA).</p>
+            <h2 id="batch-sections-heading" className="font-semibold text-slate-950">Choose questionnaire sections</h2>
+            <p className="text-sm text-slate-600">These sections apply to all {products.length} studies. Intensity ratings require flavor and aroma selections (CATA).</p>
             <div className="grid gap-3 sm:grid-cols-2">{SURVEY_SECTION_IDS.map(section => <label key={section} className={`flex cursor-pointer items-center gap-3 rounded-lg border p-4 ${sections.includes(section) ? 'border-blue-300 bg-blue-50' : 'border-slate-200'}`}>
               <Checkbox checked={sections.includes(section)} onCheckedChange={() => setSections(current => toggleSurveySection(current, section))} />
               <span>{SURVEY_SECTION_LABELS[section]}</span>
             </label>)}</div>
             {sections.length === 0 && <p role="alert" className="text-sm text-amber-800">Choose at least one section to continue.</p>}
-            {missingAttributes && <p role="alert" className="text-sm text-amber-800">A survey has no CATA attributes. Configure its attributes individually or deselect CATA.</p>}
+            {missingAttributes && <p role="alert" className="text-sm text-amber-800">A study has no CATA attributes. Configure its attributes individually or deselect CATA.</p>}
           </section>}
 
           <section hidden={step !== 1} aria-label="Allergen declarations">
@@ -151,12 +151,12 @@ export function ImportedSurveyBatchConfiguration({
           <section hidden={step !== 2} aria-labelledby="batch-panel-heading">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div>
-                <h2 id="batch-panel-heading" className="flex items-center gap-2 text-sm font-semibold text-slate-950"><Users className="size-4 text-blue-700" />Assign every survey</h2>
+                <h2 id="batch-panel-heading" className="flex items-center gap-2 text-sm font-semibold text-slate-950"><Users className="size-4 text-blue-700" />Assign every study</h2>
                 <p className="mt-1 text-sm leading-6 text-slate-600">Only panelists eligible for the verified sample can be selected.</p>
               </div>
               <div className="flex gap-2">
                 <Button type="button" size="sm" variant="outline" onClick={() => setSelectedPanelistIds(eligiblePanelists.map(panelist => panelist.id))} disabled={!allVerified || eligiblePanelists.length === 0}>Select all eligible</Button>
-                <Button type="button" size="sm" variant="outline" onClick={() => setSelectedPanelistIds([])} disabled={safeSelectedIds.length === 0}>Clear</Button>
+                {safeSelectedIds.length>0 && <Button type="button" size="sm" variant="outline" onClick={() => setSelectedPanelistIds([])} disabled={safeSelectedIds.length === 0}>Clear</Button>}
               </div>
             </div>
 
@@ -167,7 +167,7 @@ export function ImportedSurveyBatchConfiguration({
             ) : eligibleQuery.isError ? (
               <Alert variant="destructive"><AlertDescription>Unable to load eligible panelists. <Button variant="outline" onClick={() => void eligibleQuery.refetch()}>Try again</Button></AlertDescription></Alert>
             ) : eligibleQuery.isFetching ? (
-              <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50 px-4 py-4 text-sm text-slate-700">Calculating eligibility across all surveys…</div>
+              <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50 px-4 py-4 text-sm text-slate-700">Calculating eligibility across all studies…</div>
             ) : eligiblePanelists.length === 0 ? (
               <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50 px-4 py-4">
                 <p className="text-sm font-semibold text-slate-900">No shared eligible panelists</p>
@@ -211,10 +211,10 @@ export function ImportedSurveyBatchConfiguration({
             <div className="grid gap-3 sm:grid-cols-3">
               <div className="rounded-xl border border-slate-200 bg-slate-50 p-4"><ClipboardList className="mb-2 size-5 text-blue-700" aria-hidden /><p className="text-2xl font-semibold text-slate-950">{products.length}</p><p className="text-sm text-slate-600">Surveys to send</p></div>
               <div className="rounded-xl border border-slate-200 bg-slate-50 p-4"><Users className="mb-2 size-5 text-blue-700" aria-hidden /><p className="text-2xl font-semibold text-slate-950">{safeSelectedIds.length}</p><p className="text-sm text-slate-600">Panelists per survey</p></div>
-              <div className={`rounded-xl border p-4 ${allVerified ? 'border-emerald-200 bg-emerald-50' : 'border-amber-200 bg-amber-50'}`}><ShieldCheck className="mb-2 size-5" aria-hidden /><p className="font-semibold">{allVerified ? 'Allergens verified' : 'Review required'}</p><p className="mt-1 text-sm">{allVerified ? 'Declarations saved for every survey' : 'Return to the allergen step'}</p></div>
+              <div className={`rounded-xl border p-4 ${allVerified ? 'border-emerald-200 bg-emerald-50' : 'border-amber-200 bg-amber-50'}`}><ShieldCheck className="mb-2 size-5" aria-hidden /><p className="font-semibold">{allVerified ? 'Allergens verified' : 'Review required'}</p><p className="mt-1 text-sm">{allVerified ? 'Declarations saved for every study' : 'Return to the allergen step'}</p></div>
             </div>
             <div className="rounded-xl border border-slate-200 p-4">
-              <h3 className="text-sm font-semibold text-slate-900">Included in every survey</h3>
+              <h3 className="text-sm font-semibold text-slate-900">Included in every questionnaire</h3>
               <div className="mt-3 flex flex-wrap gap-2">{sections.map(section => <span key={section} className="rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-blue-800">{SURVEY_SECTION_LABELS[section]}</span>)}</div>
               <details className="group mt-4 border-t border-slate-100 pt-3">
                 <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-medium text-slate-700">View selected panelists ({safeSelectedIds.length})<ChevronDown className="size-4 transition-transform group-open:rotate-180" aria-hidden /></summary>
@@ -222,7 +222,7 @@ export function ImportedSurveyBatchConfiguration({
               </details>
             </div>
             <div className="space-y-3">
-              <h3 className="text-sm font-semibold text-slate-900">Survey previews</h3>
+              <h3 className="text-sm font-semibold text-slate-900">Questionnaire previews</h3>
               {products.map((product, index) => <details key={product.id} className="group overflow-hidden rounded-xl border border-slate-200 bg-white">
                 <summary className="flex cursor-pointer list-none items-center gap-3 p-4 hover:bg-slate-50">
                   <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-sm font-semibold text-slate-600">{index + 1}</span>
@@ -235,15 +235,15 @@ export function ImportedSurveyBatchConfiguration({
                 </li>)}</ol>
               </details>)}
             </div>
-            <p className="text-xs text-slate-500">Use Back to change panelists, allergens or survey sections.</p>
+            <p className="text-xs text-slate-500">Use Back to change panelists, allergens or questionnaire sections.</p>
             {!panelReady && <p role="alert" className="text-sm text-amber-800">Return to allergen verification or panelist selection before continuing.</p>}
           </section>}
 
           {step === 4 && <section className="space-y-4" aria-labelledby="batch-send-heading">
             <h2 id="batch-send-heading" className="font-semibold text-slate-950">Ready to send</h2>
-            <p className="text-sm text-slate-700">Make {products.length} surveys available to {safeSelectedIds.length} selected panelists. Each survey includes {sections.map(section => SURVEY_SECTION_LABELS[section]).join(', ')}.</p>
-            <p className="text-sm text-slate-600">Surveys appear in their accounts after sending. Email notifications are attempted if configured.</p>
-            {sentCount > 0 && <p role="status" className="text-sm text-slate-700">{sentCount} of {products.length} surveys are active.</p>}
+            <p className="text-sm text-slate-700">Make {products.length} studies available to {safeSelectedIds.length} selected panelists. Each questionnaire includes {sections.map(section => SURVEY_SECTION_LABELS[section]).join(', ')}.</p>
+            <p className="text-sm text-slate-600">Studies appear in their accounts after sending. Email notifications are attempted if configured.</p>
+            {sentCount > 0 && <p role="status" className="text-sm text-slate-700">{sentCount} of {products.length} studies are active.</p>}
           </section>}
 
           {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
@@ -253,7 +253,7 @@ export function ImportedSurveyBatchConfiguration({
           <Button type="button" variant="outline" onClick={onClose} disabled={isSending}>Close</Button>
           {step > 0 && <Button type="button" variant="outline" disabled={isSending || sentCount > 0} onClick={() => { setStep(current => current - 1); setError(''); }}><ArrowLeft className="size-4" />Back</Button>}
           {step < 4 ? <Button type="button" disabled={!canContinue} onClick={() => { setStep(current => current + 1); setError(''); }}>Continue to {steps[step + 1].toLowerCase()}<ArrowRight className="size-4" /></Button> :
-            <Button type="button" onClick={assignAll} disabled={!canContinue || isSending} className="bg-slate-900 hover:bg-slate-800"><Send className="size-4" />{isSending ? 'Sending…' : sentCount > 0 ? 'Retry remaining surveys' : `Send ${products.length} surveys`}</Button>}
+            <Button type="button" onClick={assignAll} disabled={!canContinue || isSending} className="bg-slate-900 hover:bg-slate-800"><Send className="size-4" />{isSending ? 'Sending…' : sentCount > 0 ? 'Retry remaining studies' : `Send ${products.length} studies`}</Button>}
         </DialogFooter>
       </DialogContent>
     </Dialog>

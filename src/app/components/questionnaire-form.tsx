@@ -1,3 +1,4 @@
+import { useTastingPreview } from '../lib/tasting-preview';
 import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
@@ -37,16 +38,19 @@ import {
 } from '../lib/tasting-workflow';
 
 export function QuestionnaireForm() {
-  const { productId } = useParams<{ productId: string }>();
+  const preview = useTastingPreview();
+  const { productId: routeId } = useParams<{ productId: string }>();
+  const productId = preview?.product.id ?? routeId;
   const navigate = useNavigate();
   const { user } = useAuth();
 
   const [storageError, setStorageError] = useState(false);
-  const [product, setProduct] = useState<Product | null>(null);
-  const serving = useServingPosition(product);
-  const [productLoading, setProductLoading] = useState(true);
+  const [product, setProduct] = useState<Product | null>(preview?.product ?? null);
+  const assignedServing = useServingPosition(product);
+  const serving = preview?.serving ? { ...preview.serving, loading: false } : assignedServing;
+  const [productLoading, setProductLoading] = useState(!preview);
   const [productError, setProductError] = useState('');
-  const [responseCheckLoading, setResponseCheckLoading] = useState(true);
+  const [responseCheckLoading, setResponseCheckLoading] = useState(!preview);
   const [responseCheckError, setResponseCheckError] = useState('');
   const [showIntro, setShowIntro] = useState(true);
   const [submitted, setSubmitted] = useState(false);
@@ -76,7 +80,7 @@ export function QuestionnaireForm() {
   const configuredSections = product?.surveySections ?? DEFAULT_SURVEY_SECTIONS;
   // Load product from Supabase
   useEffect(() => {
-    if (!productId) return;
+    if (preview || !productId) return;
     fetchProduct(productId)
       .then((p) => {
         setProduct(p);
@@ -88,11 +92,11 @@ export function QuestionnaireForm() {
         );
         setProductLoading(false);
       });
-  }, [productId]);
+  }, [productId, preview]);
 
   // Load existing response or draft — DB check runs first; draft restore only fires if no DB response
   useEffect(() => {
-    if (!user?.id || !productId) return;
+    if (preview || !user?.id || !productId) return;
     Promise.all([fetchLatestUserResponse(user.id, productId), fetchUserResponseAtRun(user.id, productId, 1)])
       .then(([existing, firstResponse]) => {
         if (existing) {
@@ -135,7 +139,7 @@ export function QuestionnaireForm() {
         initialLoadComplete.current = true;
         setResponseCheckLoading(false);
       });
-  }, [productId, user?.id, user?.role]);
+  }, [productId, user?.id, user?.role, preview]);
 
   const repeatWindow = responseRepeatWindow(existingResponseDate, nowMs);
 
@@ -190,7 +194,7 @@ export function QuestionnaireForm() {
     if (isSubmitting) return;
     if (alreadyCompleted && !responseRepeatWindow(existingResponseDate, Date.now())?.isOpen) {
       setSubmitError(
-        'This survey is locked. Additional runs are available only for 30 minutes after the first submission.',
+        'This questionnaire is locked. Additional runs are available only for 30 minutes after the first submission.',
       );
       return;
     }
@@ -259,7 +263,12 @@ export function QuestionnaireForm() {
   };
 
   if (!submitted && serving.blocked)
-    return <PanelistTaskUnavailable message={serving.blocked} onBack={() => navigate('/panelist')} />;
+    return (
+      <PanelistTaskUnavailable
+        message={serving.blocked}
+        onBack={() => (preview ? preview.exit() : navigate('/panelist'))}
+      />
+    );
   if (productLoading || serving.loading) {
     return <PanelistTaskLoading message="Loading your tasting task…" />;
   }
@@ -273,7 +282,7 @@ export function QuestionnaireForm() {
       <PanelistTaskUnavailable
         message={responseCheckError}
         onRetry={() => window.location.reload()}
-        onBack={() => navigate('/panelist')}
+        onBack={() => (preview ? preview.exit() : navigate('/panelist'))}
       />
     );
   }
@@ -285,7 +294,7 @@ export function QuestionnaireForm() {
       <div className="max-w-4xl mx-auto space-y-6">
         <Card className="border border-slate-200 bg-white">
           <CardHeader>
-            <CardTitle className="sample-code text-2xl">Before You Begin: {displayName}</CardTitle>
+            <CardTitle className="sample-code text-2xl">Before you begin: {displayName}</CardTitle>
             {serving.position && serving.codes && (
               <p className="sample-code font-semibold">
                 Sample {serving.position} of {serving.codes.length} · Find{' '}
@@ -392,14 +401,14 @@ export function QuestionnaireForm() {
           productError ||
           'This tasting task is not available. Return to your task list or contact the study team.'
         }
-        onBack={() => navigate('/panelist')}
+        onBack={() => (preview ? preview.exit() : navigate('/panelist'))}
       />
     );
   }
 
   const displayName = getBlindStudyDisplayName(product);
 
-  if (product.status === 'completed') {
+  if (!preview && product.status === 'completed') {
     return (
       <div className="max-w-4xl mx-auto">
         <Card className="border-2 border-slate-200 bg-slate-50">
@@ -416,7 +425,7 @@ export function QuestionnaireForm() {
             </p>
             <Button variant="outline" onClick={() => navigate('/panelist')}>
               <ChevronLeft className="size-4 mr-2" />
-              Back to Dashboard
+              {preview ? 'Exit preview' : 'Back to tasting inbox'}
             </Button>
           </CardContent>
         </Card>
@@ -434,7 +443,7 @@ export function QuestionnaireForm() {
           </>
         }
         warning={completionWarning}
-        onBack={() => navigate('/panelist')}
+        onBack={() => (preview ? preview.exit() : navigate('/panelist'))}
       />
     );
   }
@@ -442,8 +451,8 @@ export function QuestionnaireForm() {
   if (alreadyCompleted && !repeatWindow?.isOpen) {
     return (
       <PanelistTaskUnavailable
-        message="This survey is locked. Additional runs are available only for 30 minutes after the first submission."
-        onBack={() => navigate('/panelist')}
+        message="This questionnaire is locked. Additional runs are available only for 30 minutes after the first submission."
+        onBack={() => (preview ? preview.exit() : navigate('/panelist'))}
       />
     );
   }
@@ -458,7 +467,9 @@ export function QuestionnaireForm() {
       category={product.category}
       intensity={intensityAttributes}
       onChange={setFormData}
-      onExit={() => (user?.role === 'admin' ? navigate('/admin') : navigate('/panelist'))}
+      onExit={() =>
+        user?.role === 'admin' ? (preview ? preview.exit() : navigate('/admin')) : navigate('/panelist')
+      }
       storageError={storageError}
       repeat={alreadyCompleted}
       preview={user?.role === 'admin'}
@@ -499,7 +510,9 @@ export function QuestionnaireForm() {
             ? 'Submit New Run'
             : 'Submit Questionnaire'
       }
-      onComplete={() => (user?.role === 'admin' ? navigate('/admin') : void handleSubmit())}
+      onComplete={() =>
+        user?.role === 'admin' ? (preview ? preview.exit() : navigate('/admin')) : void handleSubmit()
+      }
     />
   );
 }

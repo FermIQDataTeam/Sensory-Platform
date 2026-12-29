@@ -1,3 +1,4 @@
+import { useTastingPreview } from '../lib/tasting-preview';
 import { useParams, useNavigate } from 'react-router';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Button } from './ui/button';
@@ -14,20 +15,23 @@ import { PanelistTaskUnavailable } from './panelist-task-state';
 import { useScrollToTop } from '../lib/use-scroll-to-top';
 
 export function QuestionnaireDescription() {
-  const { productId } = useParams<{ productId: string }>();
+  const preview = useTastingPreview();
+  const { productId:routeId } = useParams<{ productId: string }>();
+  const productId = preview?.product.id ?? routeId;
   const navigate = useNavigate();
   const { user } = useAuth();
   useScrollToTop(productId);
 
-  const [product, setProduct] = useState<Product | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [product, setProduct] = useState<Product | null>(preview?.product ?? null);
+  const [loading, setLoading] = useState(!preview);
   useEffect(() => {
-    if (!productId) return;
+    if (preview || !productId) return;
     fetchProduct(productId).then(p => { setProduct(p); setLoading(false); }).catch(() => setLoading(false));
-  }, [productId]);
+  }, [productId,preview]);
 
-  const serving = useServingPosition(product);
-  if (serving.blocked) return <PanelistTaskUnavailable message={serving.blocked} onBack={() => navigate('/panelist')} />;
+  const assignedServing = useServingPosition(product);
+  const serving = preview?.serving ? {...preview.serving, loading:false} : assignedServing;
+  if (serving.blocked) return <PanelistTaskUnavailable message={serving.blocked} onBack={() => preview ? preview.exit() : navigate('/panelist')} />;
   if (loading || serving.loading) return <div className="max-w-4xl mx-auto p-8 text-slate-500">Loading…</div>;
 
   if (!product) {
@@ -53,31 +57,31 @@ export function QuestionnaireDescription() {
   const categoryLabel = getBlindStudyCategoryLabel(product);
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
+    <div className="max-w-3xl mx-auto space-y-1 rounded-2xl bg-white p-1 sm:p-3">
       {/* Header */}
-      <Card className="border border-slate-200 bg-white">
+      <Card className="border-0 shadow-none">
         <CardHeader>
-          <CardTitle className="text-2xl">Questionnaire Information</CardTitle>
+          <CardTitle className="text-2xl">Tasting instructions</CardTitle>
           <div className="space-y-1 text-sm text-slate-700">
-            <p className="sample-code"><strong>{product.blinded ? 'Sample' : 'Product'}:</strong> {displayName}</p>
+            <p className="sample-code"><strong>{displayName}</strong></p>
             {serving.position && serving.codes && <p className="sample-code font-semibold">Sample {serving.position} of {serving.codes.length} · Match {serving.codes[serving.position - 1]} before tasting</p>}
-            <p><strong>Category:</strong> {categoryLabel}</p>
-            <p><strong>Your Panelist ID:</strong> {user?.panelistId}</p>
+            {!product.blinded && <p><strong>Category:</strong> {categoryLabel}</p>}
+            <p><strong>Panelist ID:</strong> {preview?.panelistId ?? user?.panelistId}</p>
           </div>
         </CardHeader>
       </Card>
 
       {/* Overview */}
-      <Card>
+      <Card className="border-0 shadow-none">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <ClipboardList className="size-6 text-slate-500" />
-            What You'll Be Evaluating
+            What you’ll evaluate
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <ol className="grid gap-3">
-            {sections.map((section, index) => <li key={section} className="flex items-start gap-3 rounded-lg border border-slate-200 bg-slate-50 p-4">
+          <ol className="grid gap-4">
+            {sections.map((section, index) => <li key={section} className="flex items-start gap-3 py-1">
               <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-slate-800 font-bold text-white">{index + 1}</span>
               <div>
                 <h4 className="font-semibold text-slate-900">{SURVEY_SECTION_LABELS[section]}</h4>
@@ -93,7 +97,7 @@ export function QuestionnaireDescription() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-lg">
             <Clock className="size-5 text-slate-500" />
-            Before You Begin
+            Before you begin
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
@@ -128,13 +132,13 @@ export function QuestionnaireDescription() {
       <div className="flex flex-col gap-4 sm:flex-row">
         <Button
           variant="outline"
-          onClick={() => navigate('/panelist')}
+          onClick={() => preview ? preview.exit() : navigate('/panelist')}
           className="min-h-11 sm:flex-1"
         >
-          Back to Dashboard
+          {preview ? 'Exit preview' : 'Back to tasting inbox'}
         </Button>
         <Button
-          onClick={() => navigate(`/questionnaire/${productId}`)}
+          onClick={() => preview ? preview.start() : navigate(`/questionnaire/${productId}`)}
           className="min-h-11 sm:flex-1"
         >
           <ClipboardList className="size-4 mr-2" />

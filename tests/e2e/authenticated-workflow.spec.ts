@@ -26,7 +26,7 @@ async function loginAsPanelist(page: Page) {
   await page.getByLabel('Password').fill(panelistPassword!);
   await page.getByRole('button', { name: 'Sign in' }).click();
 
-  await expect(page.getByRole('heading', { name: 'Your task inbox' })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole('heading', { name: 'Your tasting inbox' })).toBeVisible({ timeout: 20_000 });
 
   // A newly issued Supabase JWT can arrive fractionally ahead of the database
   // clock. Reload once when the first protected queries hit that short window.
@@ -34,7 +34,7 @@ async function loginAsPanelist(page: Page) {
   if (await loadError.isVisible().catch(() => false)) {
     await page.waitForTimeout(1_000);
     await page.reload();
-    await expect(page.getByRole('heading', { name: 'Your task inbox' })).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByRole('heading', { name: 'Your tasting inbox' })).toBeVisible({ timeout: 20_000 });
   }
 }
 
@@ -257,13 +257,13 @@ test.describe('authenticated panelist workflow', () => {
   test('panelist can access tasting tasks and only visible surveys', async ({ page }) => {
     await loginAsPanelist(page);
 
-    await expect(page.getByRole('heading', { name: 'Assigned tasting tasks' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Assigned tastings' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Start this task' })).toBeVisible();
     if (!conceptSurveysVisible) {
       await expect(page.getByText(/Marketing Evaluations|concept tasks? left/i)).toHaveCount(0);
       await expect(page.locator('a[href^="/concept-survey/"]')).toHaveCount(0);
       await page.goto('/concept-survey/hidden-study');
-      await expect(page.getByRole('heading', { name: 'Your task inbox' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Your tasting inbox' })).toBeVisible();
       return;
     }
     await expect(page.getByRole('heading', { name: 'Marketing Evaluations' })).toBeVisible();

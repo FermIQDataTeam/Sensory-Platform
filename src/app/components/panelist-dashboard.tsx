@@ -30,7 +30,7 @@ export function PanelistDashboard() {
 
   const loading = productsLoading || responsesLoading || conceptsLoading || conceptResponsesLoading
   const fetchError = (productsError || responsesError || conceptsError || conceptResponsesError)
-    ? 'Unable to load questionnaires. Please check your connection and refresh the page.'
+    ? 'Unable to load tastings. Please check your connection and refresh the page.'
     : ''
 
   const assignedProducts = products.filter(product => isPanelistAssignedToProduct(product, userId));
@@ -59,7 +59,7 @@ export function PanelistDashboard() {
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-sm text-slate-600">{[user?.name,user?.panelistId].filter(Boolean).join(' · ')}</p>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-950">Your task inbox</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-950">Your tasting inbox</h1>
         </div>
         {!loading && !fetchError && <div className="flex flex-wrap gap-3 text-sm text-slate-600">
           <span><strong>{availableProducts.length}</strong> tasting tasks left</span>
@@ -75,11 +75,11 @@ export function PanelistDashboard() {
         </Alert>
       )}
 
-      {loading && <div role="status" className="h-52 animate-pulse rounded-3xl bg-slate-200 p-6 text-sm text-slate-700">Loading questionnaires…</div>}
+      {loading && <div role="status" className="h-52 animate-pulse rounded-3xl bg-slate-200 p-6 text-sm text-slate-700">Loading tastings…</div>}
 
       {!loading && !fetchError && availableProducts.length > 0 && (
         <section aria-labelledby="tasting-box-heading">
-          <h2 id="tasting-box-heading" className="mb-3 text-lg font-bold">Assigned tasting tasks</h2>
+          <h2 id="tasting-box-heading" className="mb-3 text-lg font-bold">Assigned tastings</h2>
           <ol className="space-y-3">
             {availableProducts.map((product, index) => {
               const serving = positions.get(product.id);
@@ -177,12 +177,12 @@ export function PanelistDashboard() {
         </div>
       )}
 
-      {/* Completed Questionnaires */}
+      {/* Completed tastings */}
       {completedProductsList.length > 0 && (
         <div>
           <h2 className="text-xl font-bold text-slate-900 mb-4 flex items-center gap-2">
             <CheckCircle2 className="size-6 text-slate-500" />
-            Completed Questionnaires
+            Completed tastings
           </h2>
           <div className="grid gap-4">
             {completedProductsList.map(product => {
@@ -260,7 +260,7 @@ export function PanelistDashboard() {
                       </div>
                     ) : (
                       <div className="p-3 bg-slate-50 rounded-lg border border-slate-200">
-                        <p className="text-sm font-medium text-slate-900"><CheckCircle2 className="size-4 inline mr-1" />Survey locked</p>
+                        <p className="text-sm font-medium text-slate-900"><CheckCircle2 className="size-4 inline mr-1" />Questionnaire locked</p>
                         <p className="text-xs text-slate-700 mt-1">{positions.get(product.id)?.blocked ?? 'The 30-minute window for adding another run has ended.'}</p>
                       </div>
                     )}
@@ -316,7 +316,7 @@ export function PanelistDashboard() {
           <CardContent className="pt-12 pb-12 text-center">
             <ClipboardList className="size-16 text-slate-500 mx-auto mb-4" />
             <h3 className="text-xl font-bold text-slate-700 mb-2">Your inbox is clear</h3>
-            <p className="text-slate-700">New tasks appear here as soon as the study team assigns a tasting box. Return on any signed-in device; you do not need to scan a QR code.</p>
+            <p className="text-slate-700">New tasks appear here as soon as the study team assigns a tasting box. You can also open your assigned tasting from its QR code.</p>
           </CardContent>
         </Card>
       )}

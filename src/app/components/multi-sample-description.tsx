@@ -1,3 +1,4 @@
+import { useTastingPreview } from '../lib/tasting-preview';
 import { useParams, useNavigate } from 'react-router';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Button } from './ui/button';
@@ -14,17 +15,19 @@ import { DEFAULT_SURVEY_SECTIONS, SURVEY_SECTION_LABELS } from '../lib/survey-se
 import { useScrollToTop } from '../lib/use-scroll-to-top';
 
 export function MultiSampleDescription() {
-  const { productId } = useParams<{ productId: string }>();
+  const preview = useTastingPreview();
+  const { productId:routeId } = useParams<{ productId: string }>();
+  const productId = preview?.product.id ?? routeId;
   const navigate = useNavigate();
   const { user } = useAuth();
   useScrollToTop(productId);
 
-  const [product, setProduct] = useState<Product | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [product, setProduct] = useState<Product | null>(preview?.product ?? null);
+  const [loading, setLoading] = useState(!preview);
   useEffect(() => {
-    if (!productId) return;
+    if (preview || !productId) return;
     fetchProduct(productId).then(p => { setProduct(p); setLoading(false); }).catch(() => setLoading(false));
-  }, [productId]);
+  }, [productId,preview]);
 
   const orderedSamples = useMemo(() => {
     if (!product) return [];
@@ -60,10 +63,10 @@ export function MultiSampleDescription() {
   const categoryLabel = getBlindStudyCategoryLabel(product);
   const sampleCount = orderedSamples.length;
 
-  if (product.status === 'completed') {
+  if (!preview && product.status === 'completed') {
     return (
       <div className="max-w-4xl mx-auto">
-        <Card className="border border-slate-200 bg-white">
+        <Card className="border-0 shadow-none">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <AlertCircle className="size-6 text-slate-500" />
@@ -74,7 +77,7 @@ export function MultiSampleDescription() {
             <p className="text-slate-700">
               No further responses are being accepted for <strong>{displayName}</strong>.
             </p>
-            <Button variant="outline" onClick={() => navigate('/panelist')}>Back to Dashboard</Button>
+            <Button variant="outline" onClick={() => navigate('/panelist')}>Back to tasting inbox</Button>
           </CardContent>
         </Card>
       </div>
@@ -82,18 +85,18 @@ export function MultiSampleDescription() {
   }
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
+    <div className="max-w-3xl mx-auto space-y-1 rounded-2xl bg-white p-1 sm:p-3">
       {/* Header */}
-      <Card className="border border-slate-200 bg-white">
+      <Card className="border-0 shadow-none">
         <CardHeader>
           <div className="flex items-center gap-2 mb-2">
             <Layers className="size-6 text-slate-500" />
-            <CardTitle className="text-2xl">Triangle Test</CardTitle>
+            <CardTitle className="text-2xl">Triangle test</CardTitle>
           </div>
           <div className="space-y-1 text-sm text-slate-700">
             <p className="sample-code"><strong>Study:</strong> {displayName}</p>
             <p><strong>Category:</strong> {categoryLabel}</p>
-            <p><strong>Your Panelist ID:</strong> {user?.panelistId}</p>
+            <p><strong>Panelist ID:</strong> {preview?.panelistId ?? user?.panelistId}</p>
             <p><strong>Number of Samples:</strong> {sampleCount}</p>
           </div>
         </CardHeader>
@@ -137,7 +140,7 @@ export function MultiSampleDescription() {
       </Card>
 
       {/* Process Overview */}
-      <Card>
+      <Card className="border-0 shadow-none">
         <CardHeader>
           <CardTitle>Evaluation Process</CardTitle>
         </CardHeader>
@@ -164,7 +167,7 @@ export function MultiSampleDescription() {
               <div className="w-8 h-8 rounded-full bg-slate-800 text-white flex items-center justify-center font-bold flex-shrink-0">{sampleCount + 1}</div>
               <div>
                 <h4 className="font-bold text-slate-900 flex items-center gap-2">
-                  Triangle Test Choice
+                  Which sample is different?
                   <Target className="size-4 text-slate-500" />
                 </h4>
                 <p className="text-sm text-slate-700 mt-1">
@@ -181,7 +184,7 @@ export function MultiSampleDescription() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-lg">
             <Clock className="size-5 text-slate-500" />
-            Before You Begin
+            Before you begin
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
@@ -216,13 +219,13 @@ export function MultiSampleDescription() {
       <div className="flex flex-col gap-3 sm:flex-row">
         <Button
           variant="outline"
-          onClick={() => navigate('/panelist')}
+          onClick={() => preview ? preview.exit() : navigate('/panelist')}
           className="min-h-11 sm:flex-1"
         >
-          Back to Dashboard
+          {preview ? 'Exit preview' : 'Back to tasting inbox'}
         </Button>
         <Button
-          onClick={() => navigate(`/multi-sample/${productId}`)}
+          onClick={() => preview ? preview.start() : navigate(`/multi-sample/${productId}`)}
           className="min-h-11 sm:flex-1"
         >
           <Layers className="size-4 mr-2" />

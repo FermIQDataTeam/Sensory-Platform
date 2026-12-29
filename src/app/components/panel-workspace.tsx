@@ -32,6 +32,7 @@ interface Props {
   updated: number;
   loading: boolean;
   failed: boolean;
+  initialStudy?: string;
   applications?: React.ReactNode;
 }
 const tabs = [
@@ -57,12 +58,13 @@ export function PanelWorkspace({
   loading,
   failed,
   applications,
+  initialStudy = '',
 }: Props) {
-  const [tab, setTab] = useState(0);
+  const [tab, setTab] = useState(initialStudy ? 2 : 0);
   const [group, setGroup] = useState(-1);
   const [inviting, setInviting] = useState(false);
   const [notifications, setNotifications] = useState(false);
-  const [study, setStudy] = useState('');
+  const [study, setStudy] = useState(initialStudy);
   const [selected, setSelected] = useState<string[]>([]);
   const [chosen, setChosen] = useState<string[]>([]);
   const [assigning, setAssigning] = useState(false);
@@ -93,6 +95,7 @@ export function PanelWorkspace({
   function selectTab(n: number) {
     setTab(n);
     setNotifications(false);
+    setInviting(false);
     setGroup(-1);
     resetSelection();
   }
@@ -175,14 +178,13 @@ export function PanelWorkspace({
             value={focused?.id ?? ''}
             onChange={(event) => {
               setStudy(event.target.value);
-              showGroup(-1);
-              setTab(tab);
+              selectTab(tab);
             }}
           >
             <option value="">All active studies</option>
             {options.map((p) => (
               <option value={p.id} key={p.id}>
-                {p.name} · {p.status}
+                {p.name} · {p.status === 'completed' ? 'closed' : p.status}
               </option>
             ))}
           </select>
@@ -201,7 +203,7 @@ export function PanelWorkspace({
                 key={name}
                 onClick={() => showGroup(group === i ? -1 : i)}
                 aria-pressed={group === i}
-                className="flex min-w-0 flex-col justify-between gap-2 rounded-2xl border border-slate-200 bg-white p-3 text-left hover:border-emerald-500 aria-pressed:border-emerald-700 aria-pressed:ring-1 aria-pressed:ring-emerald-700 sm:p-4"
+                className="flex min-w-0 flex-col justify-between gap-2 rounded-xl bg-white p-3 text-left hover:bg-emerald-50 aria-pressed:bg-emerald-50 aria-pressed:ring-1 aria-pressed:ring-emerald-700 sm:p-4"
               >
                 <span className="text-sm font-semibold">{name}</span>
                 <span className="flex w-full items-center justify-between text-3xl font-bold tabular-nums">
@@ -223,7 +225,14 @@ export function PanelWorkspace({
           )}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-lg font-bold">Panelists · {visible.length}</h2>
-            <Button aria-expanded={inviting} onClick={() => setInviting(!inviting)}>
+            <Button
+              variant={selectedPeople.length || inviting ? 'outline' : 'default'}
+              aria-expanded={inviting}
+              onClick={() => {
+                resetSelection();
+                setInviting(!inviting);
+              }}
+            >
               {inviting ? 'Close invitations' : 'Invite panelists'}
             </Button>
           </div>
@@ -231,13 +240,15 @@ export function PanelWorkspace({
             <PanelistInviteForm />
           </div>
           {selectedPeople.length > 0 && (
-            <div className="space-y-3 rounded-xl border bg-white p-4">
+            <div className="selection-bar space-y-3 rounded-xl bg-slate-100 p-4">
               <div className="flex flex-wrap items-center gap-2">
-                <strong>{selectedPeople.length} selected</strong>
+                <strong>{selectedPeople.length} active panelists selected</strong>
                 <Button variant="ghost" onClick={resetSelection}>
                   Clear
                 </Button>
-                <Button onClick={() => setAssigning(!assigning)}>Assign samples</Button>
+                <Button variant={assigning ? 'outline' : 'default'} onClick={() => setAssigning(!assigning)}>
+                  Assign samples
+                </Button>
               </div>
               {assigning && (
                 <div className="space-y-2">
@@ -299,21 +310,28 @@ export function PanelWorkspace({
               panelists={visible}
               progress={progress.people}
               selected={selected}
-              onSelect={setSelected}
+              onSelect={(ids) => {
+                setSelected(ids);
+                if (ids.length) setInviting(false);
+                if (!ids.length) {
+                  setAssigning(false);
+                  setChosen([]);
+                }
+              }}
             />
           ) : (
             <div className="rounded-xl border bg-white p-6 text-center">
               No panelists yet. Invite your first panelist above.
             </div>
           )}
-          <details className="rounded-xl border bg-white p-4">
+          <details className="rounded-xl bg-white p-4">
             <summary className="cursor-pointer font-semibold">Panel performance and training</summary>
             <PanelistPerformancePanel />
           </details>
         </>
       )}
       {tab === 1 && (
-        <section className="space-y-3 rounded-2xl border bg-white p-4">
+        <section className="space-y-3 rounded-2xl bg-white p-4">
           <h3 className="text-lg font-bold">Launch checklist</h3>
           {!drafts.length && (
             <p className="text-sm text-slate-600">No drafts awaiting launch. Create a study from Studies.</p>
@@ -327,13 +345,15 @@ export function PanelWorkspace({
                   assigned
                 </p>
               </div>
-              <Button onClick={() => configure(p.id)}>Check readiness</Button>
+              <Button variant="outline" onClick={() => configure(p.id)}>
+                Check readiness
+              </Button>
             </div>
           ))}
         </section>
       )}
       {tab === 2 && (
-        <section className="space-y-5 rounded-2xl border bg-white p-5">
+        <section className="space-y-5 rounded-2xl bg-white p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-lg font-bold">Panel completion</h3>
             <span className="text-sm text-emerald-800">

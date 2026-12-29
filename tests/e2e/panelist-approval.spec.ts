@@ -69,7 +69,7 @@ for (const bulk of [true, false]) test('panelist signup stays pending until the 
   await page.goto('/panelist');
   await login(application.email);
   await expect(page.getByText(/waiting for admin approval/)).toBeVisible();
-  await expect(page.getByText('Your task inbox')).toHaveCount(0);
+  await expect(page.getByText('Your tasting inbox')).toHaveCount(0);
   reviewing = true;
   await page.goto('/admin?tab=panelists');
   await login(admin.email);

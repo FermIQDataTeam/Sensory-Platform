@@ -106,7 +106,7 @@ function ToggleRow({ title, detail, checked, onChange, disabled = false }: {
 }) {
   const id = `setting-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
   return (
-    <div className="flex items-center justify-between gap-4 rounded-lg border border-slate-200 p-4">
+    <div className="flex items-center justify-between gap-4 rounded-lg px-2 py-3 hover:bg-slate-50">
       <Label htmlFor={id} className="block min-w-0 [overflow-wrap:anywhere]">
         <span className="block text-sm font-semibold text-slate-900">{title}</span>
         <span className="mt-1 block text-xs leading-5 text-slate-600">{detail}</span>
