@@ -11,7 +11,7 @@ Existing accounts keep their status. NFI self-registration via a box also requir
 
 ## Deployment order
 
-Apply [the migration](../supabase/migrations/20260907000000_panelist_self_registration.sql) with the normal Supabase migration workflow before publishing the web build. Verify that the target is the platform project and that the pending migration list contains only the intended change. The migration changes the profile status constraint, account creation, workspace isolation, review permissions and access token claims. It adds no public columns or RPC signatures.
+Apply [the migration](../supabase/migrations/20261229210306_panelist_self_registration.sql) with the normal Supabase migration workflow before publishing the web build. Verify that the target is the platform project and that the pending migration list contains only the intended change. The migration changes the profile status constraint, account creation, workspace isolation, review permissions and access token claims. It adds no public columns or RPC signatures.
 
 Regenerate the public and graphql_public TypeScript definitions and run the schema and migration history checks. Publish the matching web build only after those checks pass. Before rollout, use a dedicated QA mailbox and an isolated test study to verify email confirmation, review, profile completion, sample assignment and submission. Do not use actual participant records for release tests.
 
