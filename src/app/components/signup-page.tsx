@@ -1,6 +1,6 @@
 import { usePageTitle } from '../lib/use-page-title';
 import { useState, type CSSProperties } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
+import { Card, CardContent, CardHeader } from './ui/card';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
@@ -12,7 +12,7 @@ import type { LoginBranding } from './login-page';
 import { TenantOrNfiLogo } from './nfi-brand';
 import { brandThemeVariables } from '../lib/brand-theme';
 import { resolveWorkspaceBrandIdentity } from '../lib/nfi-brand';
-import { getTenantSlug } from '../lib/tenant';
+import { getTenantSlug, tenantAuthRedirectUrl } from '../lib/tenant';
 
 interface Props {
   panelist?: boolean;
@@ -55,7 +55,7 @@ export function SignupPage({ panelist = false, onBack, branding }: Props) {
       return 'Too many attempts. Please wait a few minutes and try again.';
     if (m.includes('fetch') || m.includes('network') || m.includes('failed to fetch'))
       return 'Connection failed. Please check your internet connection.';
-    return msg;
+    return 'We could not submit your request. Please try again or contact the study team.';
   }
 
   usePageTitle(panelist ? 'Panelist signup' : 'Request workspace access');
@@ -87,6 +87,7 @@ export function SignupPage({ panelist = false, onBack, branding }: Props) {
       email: email.trim(),
       password,
       options: {
+        emailRedirectTo: tenantAuthRedirectUrl('/'),
         data: panelist ? { name: name.trim(), account_type: 'panelist_application' } : {
           name: name.trim(),
           workspace_terms_accepted_at: new Date().toISOString(),
@@ -111,7 +112,7 @@ export function SignupPage({ panelist = false, onBack, branding }: Props) {
 
   if (success) {
     return (
-      <div className="tenant-auth-form flex min-h-svh items-center justify-center p-6" style={brandStyles}>
+      <div className="tenant-auth-form flex min-h-svh items-center justify-center p-3 sm:p-6" style={brandStyles}>
         <div className="max-w-md w-full">
           <Card className="border-[var(--brand-border)] shadow-sm">
             <CardContent className="pt-8 pb-8 text-center space-y-4">
@@ -133,14 +134,14 @@ export function SignupPage({ panelist = false, onBack, branding }: Props) {
   }
 
   return (
-    <div className="tenant-auth-form flex min-h-svh items-center justify-center p-6" style={brandStyles}>
+    <div className="tenant-auth-form flex min-h-svh items-center justify-center p-3 sm:p-6" style={brandStyles}>
       <div className="max-w-md w-full">
         <Card className="border-[var(--brand-border)] shadow-sm">
           <CardHeader className="space-y-2">
             <button
               type="button"
               onClick={onBack}
-              className="tenant-auth-link mb-2 inline-flex w-fit items-center gap-1.5 rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand)]/20"
+              className="tenant-auth-link inline-flex min-h-11 w-fit items-center gap-1.5 rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand)]/20"
             >
               <ArrowLeft className="size-4" />
               Back to sign in
@@ -152,11 +153,12 @@ export function SignupPage({ panelist = false, onBack, branding }: Props) {
                   organizationName={brandIdentity.organizationName}
                   tenant={hasTenantBranding}
                   logoClassName="h-9 max-w-36"
+                  monochromeMark
                   markSize={36}
                 />
               </div>
               <div>
-                <CardTitle className="text-2xl">{panelist ? 'Panelist signup' : 'Request workspace access'}</CardTitle>
+                <h1 className="text-2xl font-semibold tracking-tight">{panelist ? 'Panelist signup' : 'Request workspace access'}</h1>
                 <p className="mt-1 text-sm text-slate-700">
                   {panelist ? 'No invitation or box code needed. An admin will review your application.' : 'Use your company email. An administrator will review your request.'}
                 </p>
@@ -166,8 +168,9 @@ export function SignupPage({ panelist = false, onBack, branding }: Props) {
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="name">Full Name</Label>
+                <Label htmlFor="name">Full name</Label>
                 <Input
+                  className="h-11 text-base"
                   id="name" autoComplete="name" maxLength={120}
                   type="text"
                   placeholder="Your full name"
@@ -179,6 +182,7 @@ export function SignupPage({ panelist = false, onBack, branding }: Props) {
               <div className="space-y-2">
                 <Label htmlFor="email">{panelist ? 'Email' : 'Company email'}</Label>
                 <Input
+                  className="h-11 text-base"
                   id="email" autoComplete="email"
                   type="email"
                   placeholder={panelist ? 'you@example.com' : 'you@company.com'}
@@ -190,7 +194,9 @@ export function SignupPage({ panelist = false, onBack, branding }: Props) {
               <div className="space-y-2">
                 <Label htmlFor="password">Password</Label>
                 <Input
+                  className="h-11 text-base"
                   id="password" autoComplete="new-password"
+                  aria-describedby="signup-password-hint"
                   type="password"
                   placeholder="••••••••"
                   value={password}
@@ -198,19 +204,19 @@ export function SignupPage({ panelist = false, onBack, branding }: Props) {
                   required
                   minLength={8}
                 />
-                <p className="text-sm text-slate-600">Use at least 8 characters, one uppercase letter and one number.</p>
+                <p id="signup-password-hint" className="text-sm text-slate-600">Use at least 8 characters, one uppercase letter and one number.</p>
               </div>
               <div className="tenant-brand-soft space-y-2 rounded-lg border border-[var(--brand-border)] p-3">
                 <p className="text-sm text-slate-700 font-medium">{panelist ? 'Panelist application' : 'Workspace access terms'}</p>
                 <p className="text-sm text-slate-600">
                   Your name and email will be stored so an admin can review your {panelist ? 'panelist application' : 'workspace access request'}.
                 </p>
-                <label className="flex items-start gap-2 cursor-pointer">
+                <label className="flex min-h-11 items-start gap-2 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={consentGiven}
                     onChange={e => setConsentGiven(e.target.checked)}
-                    className="mt-0.5"
+                    className="mt-0.5 size-5 shrink-0"
                     style={{ accentColor: 'var(--brand)' }}
                     required
                   />
@@ -234,13 +240,6 @@ export function SignupPage({ panelist = false, onBack, branding }: Props) {
               >
                 {loading ? 'Sending request…' : panelist ? 'Submit application' : 'Request workspace access'}
               </Button>
-              <button
-                type="button"
-                onClick={onBack}
-                className="tenant-auth-link w-full text-sm"
-              >
-                Already have an account? Sign in
-              </button>
             </form>
           </CardContent>
         </Card>

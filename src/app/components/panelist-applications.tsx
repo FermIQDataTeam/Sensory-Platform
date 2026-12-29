@@ -82,7 +82,7 @@ export function PanelistApplications() {
       className="mb-5 rounded-lg border border-slate-200 bg-white p-5"
       aria-label="Panelist applications"
     >
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-base font-semibold">
           Pending applications {applications.data && `(${applications.data.length})`}
         </h2>
@@ -191,7 +191,7 @@ export function PanelistApplications() {
                     )
                   }
                 />
-                <div className="min-w-0 flex-1 break-all text-sm">
+                <div className="min-w-0 flex-1 basis-40 [overflow-wrap:anywhere] text-sm">
                   <strong>{row.name}</strong>
                   <p className="text-slate-600">{row.email}</p>
                   {row.created_at && (
@@ -200,15 +200,17 @@ export function PanelistApplications() {
                     </span>
                   )}
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2 max-sm:w-full">
                   <Button
                     variant="outline"
+                    className="min-h-11 max-sm:flex-1"
                     disabled={busy || applications.isError}
                     onClick={() => decide(row.id, row.email || row.name || 'this applicant', false)}
                   >
                     Decline
                   </Button>
                   <Button
+                    className="min-h-11 max-sm:flex-1"
                     disabled={busy || applications.isError}
                     onClick={() => decide(row.id, row.name || 'This applicant', true)}
                   >

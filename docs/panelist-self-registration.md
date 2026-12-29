@@ -2,7 +2,7 @@
 
 ## Running a panel
 
-1. Open **Admin → Panelists → Pending applications**. Copy the signup link or ask a candidate to select **Sign up as a panelist** on the NFI sign-in page. A personal email works. Company workspace requests are separate.
+1. Open **Studies → Panelists → Pending applications**. Select **Copy link** or ask a candidate to select **Sign up as a panelist** on the NFI sign-in page. A personal email works. Company workspace requests are separate.
 2. The applicant supplies a name, email and password, accepts the account terms and follows any email verification prompt. Applications are recorded when the account is created. A pending entry alone does not prove email ownership.
 3. Use **Refresh**, then **Approve** or **Decline**. For several applicants, select their rows, choose **Approve selected**, check the email list and confirm. Failed applications remain selected if still pending. The first decision removes the entry from the queue. Declined accounts are archived. Tell the applicant the decision directly. There is no automatic approval email.
 4. Approved applicants sign in with the same password. They complete the profile, consent and eligibility steps before taking part. Approval alone does not assign a sample or clear anyone for tasting.

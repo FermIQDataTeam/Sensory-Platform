@@ -75,6 +75,9 @@ for (const bulk of [true, false]) test('panelist signup stays pending until the 
   await login(admin.email);
   const queue = page.getByRole('region', { name: 'Panelist applications' });
   await expect(queue.getByText(application.email)).toBeVisible();
+  await expect(queue.getByLabel('Share this signup link')).toHaveValue(new URL('/?signup=panelist', page.url()).href);
+  await expect(queue.getByRole('button', { name: 'Copy link' })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   if (bulk) {
     await queue.getByRole('checkbox',{name:'Select all pending applications'}).check();
     await queue.getByRole('button',{name:'Approve selected (1)'}).click();
