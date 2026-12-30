@@ -34,7 +34,8 @@ describe('tasting workflow', () => {
       }),
     ).toBeNull();
     const data: Scores = { ...blankAnswers(), cursor: 'hedonic:aroma' };
-    expect(readDraft('x', () => JSON.stringify(data))?.cursor).toBe('hedonic:aroma');
+    expect(readDraft('x', () => JSON.stringify({ ...data, savedAt: Date.now() - 7_200_000 }))).toBeNull();
+    expect(readDraft('x', () => JSON.stringify({ ...data, savedAt: Date.now() }))?.cursor).toBe('hedonic:aroma');
   });
   it('deduplicates repeated runs and ignores unassigned and unrelated responses', () => {
     const tasks = [

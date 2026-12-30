@@ -2,7 +2,7 @@ import { ALLERGEN_OPTIONS, type AllergenCode } from './allergen-eligibility';
 
 export const PANELIST_PROFILE_DRAFT_STORAGE_PREFIX = 'panelist_profile_draft_';
 
-const DRAFT_VERSION = 1;
+const DRAFT_VERSION = 2;
 
 export interface PanelistProfileDraft {
   name: string;
@@ -37,6 +37,7 @@ export interface PanelistProfileDraft {
 
 interface StoredPanelistProfileDraft {
   version: number;
+  savedAt: number;
   data: PanelistProfileDraft;
 }
 
@@ -68,17 +69,21 @@ function isPanelistProfileDraft(value: unknown): value is PanelistProfileDraft {
 }
 
 export function loadPanelistProfileDraft(
-  storage: Pick<Storage, 'getItem'>,
+  storage: Pick<Storage, 'getItem' | 'removeItem'>,
   userId: string,
 ): PanelistProfileDraft | null {
   try {
     const raw = storage.getItem(storageKey(userId));
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<StoredPanelistProfileDraft>;
-    return parsed.version === DRAFT_VERSION && isPanelistProfileDraft(parsed.data)
-      ? parsed.data
-      : null;
+    const age = Date.now() - (parsed.savedAt ?? 0);
+    if (parsed.version === DRAFT_VERSION && age >= 0 && age < 30 * 60_000 && isPanelistProfileDraft(parsed.data)) {
+      return parsed.data;
+    }
+    clearPanelistProfileDraft(storage, userId);
+    return null;
   } catch {
+    clearPanelistProfileDraft(storage, userId);
     return null;
   }
 }
@@ -89,7 +94,7 @@ export function savePanelistProfileDraft(
   data: PanelistProfileDraft,
 ): void {
   try {
-    const stored: StoredPanelistProfileDraft = { version: DRAFT_VERSION, data };
+    const stored: StoredPanelistProfileDraft = { version: DRAFT_VERSION, savedAt: Date.now(), data };
     storage.setItem(storageKey(userId), JSON.stringify(stored));
   } catch {
     // Account setup must remain usable when browser storage is unavailable.

@@ -1,8 +1,9 @@
+import { VerifyAuthenticator } from '../components/admin-authenticator';
 import { createContext, useContext, useState, useEffect, useRef, type ReactNode } from 'react';
 import type { User as SupabaseUser } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 import { acceptPanelistConsent, CURRENT_CONSENT_VERSION, requestAdminAccess } from '../lib/database';
-import { PANELIST_PROFILE_DRAFT_STORAGE_PREFIX } from '../lib/panelist-profile-draft';
+import { clearBrowserSessionArtifacts } from '../lib/session-artifacts';
 import { checkTenantAccess, tenantAuthRedirectUrl } from '../lib/tenant';
 import { clearPrivateQueryState } from '../lib/query-client';
 
@@ -39,22 +40,6 @@ interface AuthContextType {
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
-
-function clearBrowserSessionArtifacts() {
-  if (typeof window === 'undefined') return;
-  for (const storage of [window.sessionStorage, window.localStorage]) {
-    Object.keys(storage).forEach(key => {
-      if (
-        key.startsWith('qs_draft_')
-        || key.startsWith('panelist_kit_')
-        || key.startsWith(PANELIST_PROFILE_DRAFT_STORAGE_PREFIX)
-        || key.startsWith('concept_lab_draft_')
-      ) {
-        storage.removeItem(key);
-      }
-    });
-  }
-}
 
 interface ProfileResult {
   profile: User | null;
@@ -158,6 +143,7 @@ async function loadProfile(supabaseUser: SupabaseUser): Promise<ProfileResult> {
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
+  const [challenge, setChallenge] = useState<string | null>(null);
   const [sessionUser, setSessionUser] = useState<SupabaseUser | null | undefined>(undefined);
   const [loading, setLoading] = useState(true);
   const [isPasswordRecovery, setIsPasswordRecovery] = useState(false);
@@ -171,6 +157,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const nextSubject = nextUser?.id ?? null;
       if (sessionSubjectRef.current !== undefined && sessionSubjectRef.current !== nextSubject) {
         setUser(null);
+        setChallenge(null);
         clearBrowserSessionArtifacts();
         void clearPrivateQueryState();
       }
@@ -211,8 +198,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     let cancelled = false;
     setLoading(true);
-    loadProfile(sessionUser).then(({ profile, blockedMessage }) => {
-      if (cancelled) return;
+    async function resolveSession(current: SupabaseUser) {
+      const factor = current.factors?.find(f => f.factor_type === 'totp' && f.status === 'verified');
+      if (factor) {
+        const { data, error } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+        if (error) throw error;
+        if (data.currentLevel !== 'aal2') {
+          if (!cancelled) {
+            setUser(null);
+            setChallenge(factor.id);
+          }
+          return null;
+        }
+      }
+      return loadProfile(current);
+    }
+    resolveSession(sessionUser).then(result => {
+      if (cancelled || !result) return;
+      const { profile, blockedMessage } = result;
+      setChallenge(null);
       if (!profile) {
         setUser(null);
         if (blockedMessage) setAuthNotice(blockedMessage);
@@ -316,7 +320,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider value={{ user, login, loginWithGoogle, logout, resetPassword, updatePassword, acceptConsent, refreshProfile, isAuthenticated: !!user, isPasswordRecovery, loading, authNotice }}>
-      {children}
+      {challenge ? (
+        <main className="grid min-h-svh place-items-center bg-slate-50 p-4">
+          <section className="w-full max-w-sm space-y-5 rounded-xl border bg-white p-6">
+            <h1 className="text-xl font-semibold">Verify your sign-in</h1>
+            <VerifyAuthenticator key={challenge} factorId={challenge} />
+            <button type="button" className="min-h-11 underline" onClick={logout}>Sign out</button>
+          </section>
+        </main>
+      ) : children}
     </AuthContext.Provider>
   );
 }

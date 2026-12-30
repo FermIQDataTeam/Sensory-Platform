@@ -23,6 +23,11 @@ export function readDraft(key: string, read = (id: string) => sessionStorage.get
     const raw = read(key);
     if (!raw) return null;
     const d = JSON.parse(raw);
+    const age = Date.now() - (d?.savedAt ?? 0);
+    if (!Number.isFinite(age) || age < 0 || age >= 2 * 60 * 60_000) {
+      discardDraft(key);
+      return null;
+    }
     if (
       !Array.isArray(d?.selectedCata) ||
       !d.selectedCata.every((x: unknown) => typeof x === 'string') ||
@@ -41,7 +46,7 @@ export function readDraft(key: string, read = (id: string) => sessionStorage.get
 
 export function persistDraft(key: string, data: object) {
   try {
-    sessionStorage.setItem(key, JSON.stringify(data));
+    sessionStorage.setItem(key, JSON.stringify({ ...data, savedAt: Date.now() }));
     return true;
   } catch {
     return false;

@@ -1,3 +1,4 @@
+import { AdminAuthenticator } from './admin-authenticator';
 import { generationVisible } from '../lib/generation-ui';
 import { useMemo, useState } from 'react';
 import {
@@ -313,6 +314,7 @@ export function AdminSettings() {
         </TabsContent>
 
         <TabsContent value="access">
+          {user?.role === 'admin' && user.orgSlug === 'nfi' && !draft.demoModeEnabled && <AdminAuthenticator />}
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.4fr)]">
             <div className="space-y-4">
               <Card className="border-slate-200 shadow-sm">

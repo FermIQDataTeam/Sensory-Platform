@@ -59,6 +59,20 @@ describe('panelist profile drafts', () => {
     expect(loadPanelistProfileDraft(storage, 'panelist-1')).toEqual(draft);
   });
 
+  it('discards expired profile data', () => {
+    const storage = memoryStorage();
+    const now = vi.spyOn(Date, 'now');
+    try {
+      now.mockReturnValue(1_000);
+      savePanelistProfileDraft(storage, 'test', draft);
+      now.mockReturnValue(1_801_000);
+      expect(loadPanelistProfileDraft(storage, 'test')).toBeNull();
+      expect(storage.getItem()).toBeNull();
+    } finally {
+      now.mockRestore();
+    }
+  });
+
   it('ignores corrupt or incompatible drafts', () => {
     expect(loadPanelistProfileDraft(memoryStorage('{bad json'), 'panelist-1')).toBeNull();
     expect(loadPanelistProfileDraft(memoryStorage(JSON.stringify({ version: 99, data: draft })), 'panelist-1')).toBeNull();

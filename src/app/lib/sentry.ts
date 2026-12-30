@@ -11,6 +11,37 @@ export function initSentry() {
       environment: import.meta.env.MODE,
       release: import.meta.env.VITE_APP_VERSION,
       sendDefaultPii: false,
+      // Keep code locations and release metadata. Never send signed URLs,
+      // form text, navigation history or database error values.
+      beforeSend(event) {
+        delete event.user;
+        delete event.request;
+        delete event.extra;
+        delete event.breadcrumbs;
+        delete event.message;
+        delete event.transaction;
+        for (const exception of event.exception?.values ?? []) {
+          exception.value = 'Application error';
+          for (const frame of exception.stacktrace?.frames ?? []) {
+            if (frame.filename) frame.filename = frame.filename.split(/[?#]/)[0];
+            delete frame.vars;
+          }
+        }
+        return event;
+      },
+      beforeSendTransaction(event) {
+        delete event.user;
+        delete event.request;
+        delete event.extra;
+        delete event.breadcrumbs;
+        event.transaction = event.contexts?.trace?.op === 'pageload' ? 'pageload' : 'navigation';
+        for (const span of event.spans ?? []) {
+          delete span.description;
+          span.data = {};
+        }
+        if (event.contexts?.trace) delete event.contexts.trace.data;
+        return event;
+      },
       tracesSampleRate: import.meta.env.PROD ? 0.2 : 1.0,
       integrations: [Sentry.browserTracingIntegration()],
     })
