@@ -13,24 +13,37 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  readiness:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Verify the public readiness response
+        run: |
+          set -eo pipefail
+          curl --max-time 20 --retry 2 --retry-all-errors --fail --silent --show-error https://nfi-research-api.vercel.app/health/ready |
+            jq -e '.status == "ready"'
+
   evidence-assist:
+    # Synthetic account credentials are scoped to the team repository.
+    if: github.repository == 'FermIQDataTeam/Sensory-Platform'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22.14.0
-      - run: npx pnpm@10 install --frozen-lockfile
+      - run: npx pnpm@10.34.5 install --frozen-lockfile
       - name: Verify production twice before alerting
         env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
           DEMO_ADMIN_EMAIL: ${{ secrets.DEMO_ADMIN_EMAIL }}
           DEMO_ADMIN_PASSWORD: ${{ secrets.DEMO_ADMIN_PASSWORD }}
           NFI_EXPECTED_DOCUMENTS: "386"
           NFI_MAX_LATENCY_MS: "10000"
         run: |
           for attempt in 1 2; do
-            if npx pnpm@10 run verify:evidence-assist; then
+            if npx pnpm@10.34.5 run verify:evidence-assist; then
               exit 0
             fi
             if [ "$attempt" = "1" ]; then
