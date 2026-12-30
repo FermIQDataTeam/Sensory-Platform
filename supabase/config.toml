@@ -62,3 +62,7 @@ enabled = false
 # handler can validate them.
 [functions.generate-concept-images]
 verify_jwt = false
+
+[auth.mfa.totp]
+enroll_enabled = true
+verify_enabled = true

@@ -300,4 +300,24 @@ describe.skipIf(!CONFIGURED)('RLS tenant isolation', () => {
     expect(userIds).not.toContain(ids.userB);
     expect((byProduct ?? []).find((row: { product_id: string; response_count: number }) => row.product_id === ids.productA)?.response_count).toBe(1);
   });
+
+  it('requires an enrolled administrator to verify before the Data API returns data', async () => {
+    // Only the disposable stack may enroll this synthetic account.
+    if (!/^https?:\/\/(127\.0\.0\.1|localhost):/.test(URL!)) throw Error('Local stack required');
+    const { TOTP } = await import('otpauth');
+    const { data: factor, error } = await clientA.auth.mfa.enroll({ factorType: 'totp' });
+    if (error || !factor) throw Error('Local authenticator enrollment failed');
+    const { error: verificationError } = await clientA.auth.mfa.challengeAndVerify({
+      factorId: factor.id, code: new TOTP({ secret: factor.totp.secret }).generate(),
+    });
+    expect(verificationError).toBeNull();
+    const allowed = await clientA.from('products').select('id').eq('id', ids.productA).single();
+    expect(allowed.data?.id).toBe(ids.productA);
+    const fresh = createClient(URL!, ANON!, { auth: { persistSession: false, autoRefreshToken: false } });
+    expect((await fresh.auth.signInWithPassword(userA)).error).toBeNull();
+    const denied = await fresh.from('products').select('id');
+    expect(denied.status).toBe(403);
+    expect(denied.data).toBeNull();
+    expect((await fresh.rpc('get_response_counts_by_product')).status).toBe(403);
+  }, 20_000);
 });
