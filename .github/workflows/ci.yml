@@ -9,33 +9,33 @@ permissions:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22.14.0
 
       - name: Cache pnpm store
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/.local/share/pnpm/store
           key: pnpm-${{ hashFiles('pnpm-lock.yaml') }}
           restore-keys: pnpm-
 
       - name: Install dependencies
-        run: npx pnpm@10 install --frozen-lockfile
+        run: npx pnpm@10.34.5 install --frozen-lockfile
 
       - name: Verify release runtime
-        run: npx pnpm@10 run check:runtime
+        run: npx pnpm@10.34.5 run check:runtime
 
       - name: Typecheck
-        run: npx pnpm@10 run typecheck
+        run: npx pnpm@10.34.5 run typecheck
 
       - name: Demo boundary gate
-        run: npx pnpm@10 run test:demo-boundaries
+        run: npx pnpm@10.34.5 run test:demo-boundaries
 
       # Fail if src/app/lib/db/database.types.ts has drifted from the live schema
       # (e.g. a migration was applied without re-running `npm run db:types`). The
@@ -43,15 +43,15 @@ jobs:
       # PRs without secrets warn and skip because fork/PR secrets may be
       # unavailable. Pushes to main fail closed if secrets are missing.
       - name: Set up Supabase CLI
-        uses: supabase/setup-cli@v1
+        uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1
         with:
           version: 2.90.0
 
       - name: Apply migrations and prove tenant isolation on a disposable database
-        run: npx pnpm@10 run test:rls:local
+        run: npx pnpm@10.34.5 run test:rls:local
 
       - name: Test migration drift parser
-        run: npx pnpm@10 run test:migration-drift
+        run: npx pnpm@10.34.5 run test:migration-drift
 
       - name: Check database.types.ts is in sync with the schema
         env:
@@ -85,14 +85,14 @@ jobs:
           echo "OK — database.types.ts matches the live schema."
 
       - name: Lint
-        run: npx pnpm@10 run lint
+        run: npx pnpm@10.34.5 run lint
 
       - name: Test with domain coverage
-        run: npx pnpm@10 run test:coverage
+        run: npx pnpm@10.34.5 run test:coverage
 
       - name: Upload coverage report
         if: always() && github.event_name == 'pull_request'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: domain-coverage
           path: coverage/
@@ -126,10 +126,10 @@ jobs:
           bash scripts/check-migration-drift.sh
 
       - name: Install browser
-        run: npx pnpm@10 exec playwright install --with-deps chromium
+        run: npx pnpm@10.34.5 exec playwright install --with-deps chromium
 
       - name: Browser smoke tests
-        run: npx pnpm@10 run test:e2e
+        run: npx pnpm@10.34.5 run test:e2e
         env:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
@@ -139,7 +139,10 @@ jobs:
           DEMO_PANELIST_PASSWORD: ${{ secrets.DEMO_PANELIST_PASSWORD }}
 
       - name: Audit production dependencies
-        run: npx pnpm@10 audit --prod --audit-level=moderate
+        run: npx pnpm@10.34.5 audit --prod --audit-level=moderate
+
+      - name: Audit development tooling
+        run: npx pnpm@10.34.5 audit --audit-level=high
 
       - name: Build
-        run: npx pnpm@10 run build
+        run: npx pnpm@10.34.5 run build

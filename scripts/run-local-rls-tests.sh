@@ -20,6 +20,8 @@ trap cleanup EXIT
 # isolation test signs in real users through the public API.
 supabase start -x realtime,imgproxy,studio,mailpit,edge-runtime,logflare,vector,supavisor,postgres-meta
 
+docker exec -i supabase_db_sensory-platform-ci psql -U postgres -d postgres -v ON_ERROR_STOP=1 < scripts/check-local-grants.sql
+
 # `supabase status` is trusted local CLI output containing disposable keys and
 # preserves quoting for values that may contain shell-significant characters.
 eval "$(supabase status -o env)"
