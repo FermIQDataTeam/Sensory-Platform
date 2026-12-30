@@ -163,6 +163,69 @@ describe.skipIf(!CONFIGURED)('RLS tenant isolation', () => {
     if (ids.orgB) await admin.from('organizations').delete().eq('id', ids.orgB);
   });
 
+  it('requires an NFI admin to approve public applications before workspace access', async () => {
+    const client = () => createClient(URL!, ANON!, { auth: { persistSession: false, autoRefreshToken: false } });
+    const nfi = '11111111-1111-1111-1111-111111111111';
+    const reviewer = client();
+    const applicant = client();
+    const box = client();
+    const created: string[] = [];
+    const account = (tag: string) => ({ email: `panel-${tag}-${stamp}@example.test`, password: userA.password });
+    try {
+      const owner = await admin.auth.admin.createUser({ ...account('reviewer'), email_confirm: true });
+      expect(owner.error).toBeNull();
+      const reviewerId = owner.data.user!.id;
+      created.push(reviewerId);
+      expect((await admin.from('profiles').update({ org_id: nfi, role: 'admin', status: 'active' })
+        .eq('id', reviewerId).select('id').single()).error).toBeNull();
+      expect((await reviewer.auth.signInWithPassword(account('reviewer'))).error).toBeNull();
+
+      const signup = await applicant.auth.signUp({
+        ...account('applicant'), options: { data: { name: 'New applicant', account_type: 'panelist_application' } },
+      });
+      expect(signup.error).toBeNull();
+      const id = signup.data.user!.id;
+      created.push(id);
+      const profile = () => applicant.from('profiles').select('role,status,organization:organizations!profiles_org_id_fkey(slug)').eq('id', id).single();
+      expect((await profile()).data).toEqual({ role: 'panelist', status: 'pending', organization: null });
+      expect(await applicant.rpc('current_org_id')).toMatchObject({ error: null, data: null });
+      expect((await applicant.rpc('is_active_user')).data).toBe(false);
+      const approve = (actor: SupabaseClient) => actor.from('profiles').update({ status: 'active' })
+        .eq('id', id).eq('role', 'panelist').eq('status', 'pending').select('id').single();
+      expect((await approve(applicant)).data).toBeNull();
+      expect((await approve(clientA)).data).toBeNull();
+      expect((await profile()).data?.status).toBe('pending');
+      expect((await approve(reviewer)).data).toEqual({ id });
+      expect((await approve(reviewer)).data).toBeNull();
+      expect((await profile()).data).toEqual({ role: 'panelist', status: 'active', organization: { slug: 'nfi' } });
+      expect((await applicant.rpc('panelist_is_eligible_for_sample', { p_panelist_id: id })).data).toBe(false);
+
+      // Client-provided org and invitation metadata do not constitute an Auth invitation.
+      const second = await box.auth.signUp({
+        ...account('box'), options: { data: { org_id: nfi, account_type: 'panelist', invited_by: reviewerId } },
+      });
+      expect(second.error).toBeNull();
+      const boxId = second.data.user!.id;
+      created.push(boxId);
+      expect((await reviewer.from('profiles').update({ status: 'archived' })
+        .eq('id', boxId).eq('status', 'pending').select('id').single()).data).toEqual({ id: boxId });
+      expect((await box.rpc('is_active_user')).data).toBe(false);
+
+      // Generate a real Auth invitation in the disposable project, without email delivery.
+      const invitation = await admin.auth.admin.generateLink({
+        type: 'invite', email: account('invite').email,
+        options: { data: { org_id: nfi, account_type: 'panelist', invited_by: reviewerId } },
+      });
+      expect(invitation.error).toBeNull();
+      const invitedId = invitation.data.user!.id;
+      created.push(invitedId);
+      expect((await reviewer.from('profiles').select('role,status').eq('id', invitedId).single()).data)
+        .toEqual({ role: 'panelist', status: 'active' });
+    } finally {
+      for (const id of created.reverse()) await admin.auth.admin.deleteUser(id);
+    }
+  }, 30000);
+
   it('an admin sees only their own organization\'s products', async () => {
     const { data, error } = await clientA.from('products').select('id, name');
     expect(error).toBeNull();
@@ -237,4 +300,24 @@ describe.skipIf(!CONFIGURED)('RLS tenant isolation', () => {
     expect(userIds).not.toContain(ids.userB);
     expect((byProduct ?? []).find((row: { product_id: string; response_count: number }) => row.product_id === ids.productA)?.response_count).toBe(1);
   });
+
+  it('requires an enrolled administrator to verify before the Data API returns data', async () => {
+    // Only the disposable stack may enroll this synthetic account.
+    if (!/^https?:\/\/(127\.0\.0\.1|localhost):/.test(URL!)) throw Error('Local stack required');
+    const { TOTP } = await import('otpauth');
+    const { data: factor, error } = await clientA.auth.mfa.enroll({ factorType: 'totp' });
+    if (error || !factor) throw Error('Local authenticator enrollment failed');
+    const { error: verificationError } = await clientA.auth.mfa.challengeAndVerify({
+      factorId: factor.id, code: new TOTP({ secret: factor.totp.secret }).generate(),
+    });
+    expect(verificationError).toBeNull();
+    const allowed = await clientA.from('products').select('id').eq('id', ids.productA).single();
+    expect(allowed.data?.id).toBe(ids.productA);
+    const fresh = createClient(URL!, ANON!, { auth: { persistSession: false, autoRefreshToken: false } });
+    expect((await fresh.auth.signInWithPassword(userA)).error).toBeNull();
+    const denied = await fresh.from('products').select('id');
+    expect(denied.status).toBe(403);
+    expect(denied.data).toBeNull();
+    expect((await fresh.rpc('get_response_counts_by_product')).status).toBe(403);
+  }, 20_000);
 });

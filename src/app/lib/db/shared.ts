@@ -10,6 +10,10 @@ export const CURRENT_CONSENT_VERSION = '2026-06-05-v1';
  * type, which requires a recursive index signature. This names that conversion
  * at the single point it happens — the DB write — instead of scattering casts.
  */
+// Preserve the non-null top level of objects and arrays for required jsonb
+// columns. Nullable inputs still return Json, including null.
+export function asJson(value: object): NonNullable<Json>;
+export function asJson(value: unknown): Json;
 export function asJson(value: unknown): Json {
   return value as Json;
 }

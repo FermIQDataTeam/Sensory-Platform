@@ -5,7 +5,10 @@ import fs from 'node:fs';
 const readEnv = path => Object.fromEntries(fs.readFileSync(path, 'utf8').split(/\r?\n/)
   .filter(line => line && !line.startsWith('#') && line.includes('='))
   .map(line => { const index = line.indexOf('='); return [line.slice(0, index), line.slice(index + 1).replace(/^['"]|['"]$/g, '')]; }));
-const env = readEnv('.env');
+const env = { ...(fs.existsSync('.env') ? readEnv('.env') : {}), ...process.env };
+if (!env.VITE_SUPABASE_URL || !env.VITE_SUPABASE_ANON_KEY) {
+  throw new Error('Supabase URL and publishable client key are required for monitoring.');
+}
 const email = process.env.DEMO_ADMIN_EMAIL;
 const password = process.env.DEMO_ADMIN_PASSWORD;
 if (!email || !password) {
@@ -92,8 +95,9 @@ const checks = {
   literatureCards: literature.length,
   rejectedSources: payload.rejectedSources?.length ?? 0,
   unsafeCards: unsafe.length,
-  qcWarnings: payload.qcWarnings ?? [],
-  firstLiteratureTitle: literature[0]?.sourceTitle ?? null,
+  qcWarnings: payload.qcWarnings?.length ?? 0,
 };
 console.log(JSON.stringify(checks, null, 2));
-if (!checks.ready || checks.corpusDocuments < expectedDocuments || checks.governedDocuments < expectedDocuments || checks.approvedDocuments < expectedDocuments || checks.latencyMs > maximumLatencyMs || response.status !== 200 || payload.schemaVersion !== 'evidence-assist.v1' || !checks.canonicalProjectVerified || literature.length === 0 || unsafe.length > 0) process.exit(1);
+if (!healthResponse.ok || !statusResponse.ok || !libraryResponse.ok ||
+    ![checks.corpusDocuments, checks.governedDocuments, checks.approvedDocuments].every(Number.isFinite) ||
+    !checks.ready || checks.corpusDocuments < expectedDocuments || checks.governedDocuments < expectedDocuments || checks.approvedDocuments < expectedDocuments || checks.latencyMs > maximumLatencyMs || response.status !== 200 || payload.schemaVersion !== 'evidence-assist.v1' || !checks.canonicalProjectVerified || literature.length === 0 || unsafe.length > 0) process.exit(1);
